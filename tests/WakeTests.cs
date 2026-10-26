@@ -451,6 +451,7 @@ namespace RetroSync
             }) { IsBackground = true }.Start();
             try
             {
+                AgentClient.RestRetrySeconds = 0; AgentClient.RestRetryAfterWakeSeconds = 0;
                 var s = new AppSettings { FtpHost = "127.0.0.4", FtpPort = 12123 };
                 s.Wake.UseDiscovery = true;
                 var lines = new List<string>();

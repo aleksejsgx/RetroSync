@@ -25,7 +25,7 @@ namespace RetroSync
         Toggle dolGc, dolWii, dolInSave, autoStart, toTray;
         DarkTextField cred, waitS, settleS, pollS;
         Segmented after;
-        Toggle useDdp, signInAfterWake, keepAwake;
+        Toggle useDdp, signInAfterWake, keepAwake, restNotice;
         Label wakeResult, connResult, agentStatus;
         Segmented langSeg;
         DarkButton pairBtn, restBtn, probeBtn, testWakeBtn, connBtn;
@@ -154,6 +154,12 @@ namespace RetroSync
                 "Dopo l'accensione: accedi (sessione Remote Play, senza video) — sperimentale"), true), 240, y + 2); y += 34;
             keepAwake = Ui.Add(c, new Toggle(Lang.T("During sync/backup: keep the PS5 awake (console agent or helper)",
                 "Durante sync/backup: tieni il PS5 sveglio (agent sulla console o helper)"), true), 240, y + 2); y += 34;
+            restNotice = Ui.Add(c, new Toggle(Lang.T("Show rest mode notice", "Mostra l'avviso della modalit\u00E0 riposo"), true), 240, y + 2); y += 34;
+            restNotice.CheckedChanged += (s, e) =>
+            {
+                S.Wake.ShowRestNotice = restNotice.Checked;
+                if (!Demo.On) { try { SettingsStore.Save(S); } catch (Exception ex) { W.Log("ERROR saving settings: " + ex.Message); } }
+            };
             agentStatus = Ui.Label(c, Lang.T("Console agent: not checked yet", "Agent sulla console: non ancora verificato"), Theme.F12, Theme.Muted, 240, y, 620, 20);
             agentStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             y += 28;
@@ -237,6 +243,7 @@ namespace RetroSync
             waitS.Text = s.Wake.WaitSeconds.ToString(); settleS.Text = s.Wake.SettleSeconds.ToString();
             useDdp.SetSilently(s.Wake.UseDiscovery);
             signInAfterWake.SetSilently(s.Wake.SignInAfterWake); keepAwake.SetSilently(s.Wake.KeepAwakeDuringJobs);
+            restNotice.SetSilently(s.Wake.ShowRestNotice);
             pollS.Text = s.Ui.StatusPollSeconds.ToString();
             var d = s.Dolphin ?? new DolphinSettings();
             dolPc.Text = d.PcUserDir; dolPs5.Text = d.Ps5UserDir;
@@ -274,6 +281,7 @@ namespace RetroSync
             s.Wake.AfterWake = after.SelectedIndex == 0 ? "saves" : after.SelectedIndex == 1 ? "config" : after.SelectedIndex == 3 ? "none" : "all";
             s.Wake.WaitSeconds = ws; s.Wake.SettleSeconds = ss; s.Wake.UseDiscovery = useDdp.Checked;
             s.Wake.SignInAfterWake = signInAfterWake.Checked; s.Wake.KeepAwakeDuringJobs = keepAwake.Checked;
+            s.Wake.ShowRestNotice = restNotice.Checked;
             s.Ui.StatusPollSeconds = ps;
             if (s.Dolphin == null) s.Dolphin = new DolphinSettings();
             s.Dolphin.PcUserDir = dolPc.Text.Trim().TrimEnd('\\');
@@ -358,6 +366,9 @@ namespace RetroSync
                 RefreshAgentStatus();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
+
+        // Called by MainWindow when "Don't show again" was ticked in the rest-mode notice.
+        public void SyncRestNotice() { if (restNotice != null) restNotice.SetSilently(S.Wake.ShowRestNotice); }
 
         void TestWake()
         {

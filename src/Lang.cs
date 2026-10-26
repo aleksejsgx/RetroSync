@@ -66,6 +66,8 @@ namespace RetroSync
             a("Wake PS5", "Accendi PS5");
             a("Wake and sync", "Accendi e sincronizza");
             a("Rest mode", "Metti a riposo");
+            a("Don't show again", "Non mostrare pi\u00F9");
+            a("Show rest mode notice", "Mostra l'avviso della modalit\u00E0 riposo");
             a("Saves and states", "Salvataggi e stati");
             a("Full mirror, read-only", "Mirror completo, sola lettura");
             a("Free space", "Spazio libero");

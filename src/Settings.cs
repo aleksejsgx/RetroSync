@@ -58,6 +58,8 @@ namespace RetroSync
         public bool KeepAwakeDuringJobs = true;
         // TCP port of retrosync-agent.elf (Payload Manager autoload). 0 = default 9310.
         public int AgentPort = 9310;
+        // New in 2.2.3: show the rest-mode notice/confirmation before Rest mode ("Don't show again" turns it off).
+        public bool ShowRestNotice = true;
 
         public ulong CredentialValue()
         {

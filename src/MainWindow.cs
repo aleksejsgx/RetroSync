@@ -648,6 +648,7 @@ namespace RetroSync
                     ActivityLog.Add(new ActivityEntry { Kind = "Wake", Title = "Wake PS5", Detail = "PS5 awake, FTP up after " + (int)(DateTime.Now - start).TotalSeconds + " s", Status = "ok" });
                     ShowWake(BannerKind.Ok, "PS5 awake", "FTP up on " + s.FtpHost + ":" + s.FtpPort, -1);
                 }
+                AgentClient.LastWakeUtc = DateTime.UtcNow;
                 Status = new Ps5State { Power = Ps5Power.FtpOnline }; ApplyStatus();
                 var hide = new Timer { Interval = 8000 }; hide.Tick += (o, e) => { hide.Stop(); hide.Dispose(); if (!Busy) HideWake(); }; hide.Start();
                 RefreshStatus(true);
@@ -669,9 +670,22 @@ namespace RetroSync
                 "RetroSync invia al PS5 (" + Settings.FtpHost + ", agent sulla porta " + AgentClient.PortOf(Settings) + ", o l'ELF loader sulla porta " + PairHelper.LoaderPort + ") un comando che lo mette a riposo.\n\n" +
                 "Salva le partite aperte: il gioco corrente viene sospeso o chiuso come da PS \u203A Spegnimento \u203A Modalit\u00E0 riposo.\n\n" +
                 "Attenzione: la modalit\u00E0 riposo pu\u00F2 essere instabile sui PS5 jailbroken \u2014 il jailbreak (e l'FTP) potrebbero non ripartire al risveglio, e su alcuni firmware la transizione ha causato crash. Meglio lasciare il PS5 acceso se non ti serve il riposo. Non viene mai fatto automaticamente dopo una sync.";
-            if (DarkDialog.Ask(this, Lang.T("Put the PS5 into rest mode?", "Mettere il PS5 a riposo?"),
-                Lang.T(restEn, restIt),
-                Lang.T("Rest mode", "Metti a riposo"), Lang.T("Cancel", "Annulla"), Ico.Power, Theme.Warn) != DialogResult.OK) return;
+            if (Settings.Wake.ShowRestNotice)
+            {
+                bool dontShow;
+                if (DarkDialog.AskWithCheck(this, Lang.T("Put the PS5 into rest mode?", "Mettere il PS5 a riposo?"),
+                    Lang.T(restEn, restIt),
+                    Lang.T("Rest mode", "Metti a riposo"), Lang.T("Cancel", "Annulla"), Ico.Power, Theme.Warn,
+                    Lang.T("Don't show again", "Non mostrare pi\u00F9"), out dontShow) != DialogResult.OK) return;
+                if (dontShow)
+                {
+                    Settings.Wake.ShowRestNotice = false;
+                    if (!Demo.On) { try { SettingsStore.Save(Settings); } catch (Exception ex) { Log("ERROR saving settings: " + ex.Message); } }
+                    Log("Rest mode notice hidden (turn it back on in Settings \u203A Remote power-on).");
+                    var sp = pages.ContainsKey("settings") ? pages["settings"] as SettingsPage : null;
+                    if (sp != null) sp.SyncRestNotice();
+                }
+            }
             SetBusy(true, false);
             ShowWake(BannerKind.Busy, "Rest mode", "sending the command to " + Settings.FtpHost + "\u2026", 0);
             Log("Rest mode for the PS5 (" + Settings.FtpHost + ")\u2026");

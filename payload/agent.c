@@ -26,6 +26,11 @@
  * EnterStandby while sockets/select are still active has been observed to crash
  * jailbroken consoles; one-shot rest.c and other helpers ACK/settle first.
  *
+ * v1.2: the process never exits after REST. Once EnterStandby has been requested it
+ * waits REOPEN_DELAY_S (the console is still in MAIN_ON_STANDBY for ~15 s) and then
+ * re-creates the listener, retrying every 2 s until bind succeeds. The main loop also
+ * detects a resume (wall clock jumped while we were frozen) and rebuilds the listener.
+ *
  * Written from scratch for RetroSync. No start-up notification (keeps the UI quiet). */
 #include <stdio.h>
 #include <string.h>
@@ -54,8 +59,14 @@
 #ifndef REST_SETTLE_MS
 #define REST_SETTLE_MS 2500
 #endif
+#ifndef REOPEN_DELAY_S
+#define REOPEN_DELAY_S 20
+#endif
+#ifndef RESUME_JUMP_S
+#define RESUME_JUMP_S 20
+#endif
 #define PROTO_HELLO "RETROSYNC-AGENT 1"
-#define VERSION_STR "1.1"
+#define VERSION_STR "1.2"
 
 typedef int (*sys_fn)(void);
 static const char *TICK_NAMES[3] = {
@@ -177,7 +188,7 @@ static int handle_cmd(int fd, char *line)
     return 0;
 }
 
-static void do_rest_clean(int *ls)
+static int do_rest_clean(int *ls)
 {
     if (ls && *ls >= 0) { close(*ls); *ls = -1; }
     keep_until = 0;
@@ -186,7 +197,7 @@ static void do_rest_clean(int *ls)
     usleep((useconds_t)REST_SETTLE_MS * 1000u);
     if (!enter_standby) {
         printf("[retrosync-agent] rest unavailable\n");
-        return;
+        return -1;
     }
     /* Best-effort filesystem flush so jailbreak loggers (neo-enabler on /data)
      * are less likely to take getblk during suspend. sync is advisory. */
@@ -196,6 +207,22 @@ static void do_rest_clean(int *ls)
     int rc = enter_standby();
     if (rc != 0)
         printf("[retrosync-agent] EnterStandby returned 0x%08X\n", (unsigned)rc);
+    return rc;
+}
+
+/* Retry until the listener is back (never gives up: the agent must stay resident). */
+static int reopen_listen_forever(void)
+{
+    int tries = 0;
+    for (;;) {
+        int ls = open_listen();
+        if (ls >= 0) {
+            printf("[retrosync-agent] listener back on %d after %d tries\n", AGENT_PORT, tries);
+            return ls;
+        }
+        tries++;
+        sleep(2);
+    }
 }
 
 int main(void)
@@ -216,15 +243,30 @@ int main(void)
     printf("[retrosync-agent] listening on %d\n", AGENT_PORT);
 
     time_t next_tick = started;
+    time_t last_loop = started;
     int accept_fails = 0;
 
     for (;;) {
         if (pending_rest) {
-            do_rest_clean(&ls);
-            return 0;
+            int rrc = do_rest_clean(&ls);
+            pending_rest = 0;
+            if (rrc == 0) sleep(REOPEN_DELAY_S);   /* rest accepted: frozen here during suspend, continues on resume */
+            ls = reopen_listen_forever();
+            last_loop = time(NULL);
+            accept_fails = 0;
+            continue;
         }
 
         time_t now = time(NULL);
+        if (now - last_loop > RESUME_JUMP_S) {
+            /* we were frozen (rest/resume): the old listen socket may be dead */
+            printf("[retrosync-agent] resume detected (+%lds), rebuilding listener\n", (long)(now - last_loop));
+            if (ls >= 0) close(ls);
+            sleep(1);
+            ls = reopen_listen_forever();
+            accept_fails = 0;
+        }
+        last_loop = now;
         if (keep_until > 0) {
             if (now >= keep_until) {
                 keep_until = 0;
@@ -245,9 +287,7 @@ int main(void)
             printf("[retrosync-agent] select failed (%d), rebinding\n", errno);
             close(ls);
             sleep(1);
-            ls = open_listen();
-            if (ls < 0) { sleep(2); ls = open_listen(); }
-            if (ls < 0) { printf("[retrosync-agent] cannot rebind, exiting\n"); return 3; }
+            ls = reopen_listen_forever();
             accept_fails = 0;
             continue;
         }
@@ -260,9 +300,7 @@ int main(void)
                 printf("[retrosync-agent] accept failing, recreating listen socket\n");
                 close(ls);
                 sleep(1);
-                ls = open_listen();
-                if (ls < 0) { sleep(2); ls = open_listen(); }
-                if (ls < 0) { printf("[retrosync-agent] cannot rebind, exiting\n"); return 3; }
+                ls = reopen_listen_forever();
                 accept_fails = 0;
             }
             continue;
@@ -314,9 +352,6 @@ int main(void)
             if (handle_cmd(c, line)) break;
         }
         close(c);
-        if (pending_rest) {
-            do_rest_clean(&ls);
-            return 0;
-        }
+        last_loop = time(NULL);   /* a long client session is not a resume */
     }
 }

@@ -28,6 +28,10 @@ namespace RetroSync
         public static int PortOverride;   // tests
 #pragma warning restore 649
         public static int ConnectTimeoutMs = 1500;
+        // Set when a wake finished; right after a resume the agent needs a few seconds to rebuild its listener.
+        public static DateTime LastWakeUtc = DateTime.MinValue;
+        public static int RestRetrySeconds = 8;            // normal case
+        public static int RestRetryAfterWakeSeconds = 30;  // within 3 minutes of a wake
 
         public static int PortOf(AppSettings s)
         {
@@ -163,6 +167,25 @@ namespace RetroSync
             try
             {
                 log("Asking the console agent (port " + port + ") to enter rest mode\u2026");
+                bool freshWake = (DateTime.UtcNow - LastWakeUtc).TotalMinutes < 3;
+                var until = DateTime.UtcNow.AddSeconds(freshWake ? RestRetryAfterWakeSeconds : RestRetrySeconds);
+                int attempt = 0;
+                for (;;)
+                {
+                    try
+                    {
+                        string h0; var tcp = Open(host, port, out h0); tcp.Close();
+                        break;   // reachable
+                    }
+                    catch (Exception ce)
+                    {
+                        attempt++;
+                        if (DateTime.UtcNow >= until) throw;
+                        if (attempt == 1)
+                            log("Console agent not answering yet (" + ce.Message + ")" + (freshWake ? " \u2014 the PS5 was just woken, retrying for up to " + RestRetryAfterWakeSeconds + " s\u2026" : ", retrying\u2026"));
+                        Thread.Sleep(1500);
+                    }
+                }
                 string hello, reply = Cmd(host, port, "REST", out hello);
                 detail = reply;
                 if (reply != null && reply.StartsWith("OK rest", StringComparison.Ordinal))
@@ -174,6 +197,19 @@ namespace RetroSync
                 return false;
             }
             catch (Exception e) { detail = e.Message; return false; }
+        }
+
+        // Clear message when neither the agent nor the ELF loader answers.
+        public static string NeitherReachable(string host, int port)
+        {
+            return "Rest mode not sent: the console agent on " + host + ":" + port + " did not answer (retried), and the ELF loader on port " +
+                PairHelper.LoaderPort + " is closed. If the agent is installed, it may not have restarted after the last wake: reload Payload Manager " +
+                "(or re-run the jailbreak), check that local/retrosync-agent is in autoload.txt, then try again. Use PS button \u203A Power \u203A Rest Mode meanwhile.";
+        }
+
+        public static bool PortOpen(string host, int port, int timeoutMs)
+        {
+            try { using (Connect(host, port, timeoutMs)) return true; } catch { return false; }
         }
 
         public static string MissingHint

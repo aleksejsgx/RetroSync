@@ -618,8 +618,9 @@ namespace RetroSync
     class DarkDialog : Form
     {
         DialogResult result = DialogResult.Cancel;
+        Toggle checkToggle;
 
-        DarkDialog(string title, string message, string okText, string cancelText, Ico ico, Color tint, string thirdText)
+        DarkDialog(string title, string message, string okText, string cancelText, Ico ico, Color tint, string thirdText, string checkText = null)
         {
             Text = title;
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
@@ -657,6 +658,12 @@ namespace RetroSync
                 bar.Controls.Add(t);
                 x -= t.Width; t.Location = new Point(x, 14); x -= 10;
             }
+            if (checkText != null)
+            {
+                checkToggle = new Toggle(checkText, false) { BackColor = Theme.Content };
+                checkToggle.Location = new Point(20, 18);
+                bar.Controls.Add(checkToggle);
+            }
             var ok = new DarkButton(okText, BtnKind.Primary) { BackColor = Theme.Content };
             ok.Width = Math.Max(96, ok.PreferredWidth); x -= ok.Width; ok.Location = new Point(x, 14);
             ok.Click += (s, e) => { result = thirdText != null ? DialogResult.Yes : DialogResult.OK; Close(); };
@@ -671,6 +678,17 @@ namespace RetroSync
             using (var d = new DarkDialog(title, message, okText, cancelText, ico, tint ?? Theme.Accent, null))
             {
                 d.ShowDialog(owner);
+                return d.result;
+            }
+        }
+
+        // OK / Cancel with a "Don't show again"-style toggle on the left of the button bar.
+        public static DialogResult AskWithCheck(IWin32Window owner, string title, string message, string okText, string cancelText, Ico ico, Color tint, string checkText, out bool isChecked)
+        {
+            using (var d = new DarkDialog(title, message, okText, cancelText, ico, tint, null, checkText))
+            {
+                d.ShowDialog(owner);
+                isChecked = d.checkToggle != null && d.checkToggle.Checked;
                 return d.result;
             }
         }

@@ -49,7 +49,9 @@ namespace RetroSync
                 }
                 catch (Exception e)
                 {
-                    throw new Exception(e.Message + " " + AgentClient.MissingHint);
+                    // neither the agent nor the loader: one clear message (no probe connection to 9021,
+                    // the loader treats every connection as a payload)
+                    throw new Exception(AgentClient.NeitherReachable(host, AgentClient.PortOf(s)) + " [" + e.Message + "]");
                 }
             }
             else log("Waiting for the PS5 to enter rest mode\u2026");

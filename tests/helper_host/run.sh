@@ -104,7 +104,7 @@ check("awake(C): no functions -> notice and exit 3", r.returncode==3 and "unavai
 print("AWAKE OK" if ok else "AWAKE FAILED"); raise SystemExit(0 if ok else 1)
 PY3
 # resident agent (fast timings)
-cc -Wall -O1 -DTICK_SECONDS=1 -DHARD_CAP_SECONDS=8 -o /tmp/agent-host ../../payload/agent.c agent_stubs.c
+cc -Wall -O1 -DTICK_SECONDS=1 -DHARD_CAP_SECONDS=8 -DREST_SETTLE_MS=100 -DREOPEN_DELAY_S=1 -o /tmp/agent-host ../../payload/agent.c agent_stubs.c
 python3 - <<'PYA'
 import socket, subprocess, os, time
 ok=True
@@ -137,6 +137,14 @@ r=talk(["KEEPAWAKE 9999"])
 check("agent(C): hard cap", r[1]=="OK keepawake 8", r[1])
 r=talk(["REST"])
 check("agent(C): REST", r[1]=="OK rest", r[1])
+# v1.2: the agent stays resident and re-opens its listener after REST
+back=None
+for i in range(30):
+    time.sleep(0.2)
+    try: back=talk(["PING"]); break
+    except OSError: pass
+check("agent(C): listener back after REST (stays resident)", back is not None and back[1].startswith("PONG "), back)
+check("agent(C): process still alive after REST", p.poll() is None)
 # wrong hello
 s=socket.create_connection(("127.0.0.1",9310),2); s.settimeout(3)
 s.sendall(b"HELLO\n"); bad=s.recv(64).decode(); s.close()
