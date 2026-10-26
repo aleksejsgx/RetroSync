@@ -480,9 +480,11 @@ namespace RetroSync
                 if (d != null && d.Awake && !sawAwake) sawAwake = true;
                 status((sawAwake ? "PS5 awake, attendo the server FTP on port " + s.FtpPort : d != null && d.Standby ? "PS5 still in rest mode" : "Waiting for the PS5")
                     + "\u2026 " + el + " / " + s.Wake.WaitSeconds + " s");
-                // the console may drop the first datagram while entering rest mode: resend every 20 s while it still sleeps
-                if (!sawAwake && el >= 20 * (resend + 1)) { resend++; try { Ddp.Wake(s.FtpHost, cred, 2); } catch { } }
-                Thread.Sleep(1500);
+                // Resend WAKEUP often while still in standby (UDP is lossy; other tools feel "instant"
+                // largely because they treat DDP-awake as done — we still wait for FTP for jailbreak work,
+                // but keep poking every ~8 s instead of 20 s).
+                if (!sawAwake && el >= 8 * (resend + 1)) { resend++; try { Ddp.Wake(s.FtpHost, cred, 3); } catch { } }
+                Thread.Sleep(sawAwake ? 800 : 1200);
             }
             return false;
         }

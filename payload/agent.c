@@ -11,7 +11,7 @@
  *     STATUS                       -> STATUS ok version=1 uptime=N keepawake=N
  *     KEEPAWAKE <seconds>          -> OK keepawake <capped>   (0 clears; hard cap 1800)
  *     STOP                         -> OK stopped              (clears keep-awake)
- *     REST                         -> OK rest                 then EnterStandby
+ *     REST                         -> OK rest                 then clean EnterStandby
  *     QUIT                         -> closes this connection
  *
  * Keep-awake is server-side: after KEEPAWAKE the client may disconnect; the agent
@@ -20,6 +20,11 @@
  * execution — only the commands above. Single instance: if the port is busy, exit.
  * On listen/accept failures the listen socket is recreated (best-effort across a
  * soft suspend; a full rest ends the process and Payload Manager should reload it).
+ *
+ * REST path (v1.1): stop keep-awake, reply OK, close the client and the listening
+ * socket, wait REST_SETTLE_MS, then call sceSystemStateMgrEnterStandby. Calling
+ * EnterStandby while sockets/select are still active has been observed to crash
+ * jailbroken consoles; one-shot rest.c and other helpers ACK/settle first.
  *
  * Written from scratch for RetroSync. No start-up notification (keeps the UI quiet). */
 #include <stdio.h>
@@ -44,8 +49,13 @@
 #ifndef HARD_CAP_SECONDS
 #define HARD_CAP_SECONDS (30 * 60)
 #endif
+/* Settle time after closing sockets before EnterStandby (ms). rest.c uses 3 s;
+ * other helpers ACK then defer ~400 ms. Prefer the safer longer settle. */
+#ifndef REST_SETTLE_MS
+#define REST_SETTLE_MS 2500
+#endif
 #define PROTO_HELLO "RETROSYNC-AGENT 1"
-#define VERSION_STR "1"
+#define VERSION_STR "1.1"
 
 typedef int (*sys_fn)(void);
 static const char *TICK_NAMES[3] = {
@@ -61,6 +71,7 @@ int sceSystemServiceGetStatus(void *status);   /* pull in libSceSystemService */
 static time_t started;
 static time_t keep_until;   /* 0 = inactive */
 static long ticks_done;
+static volatile int pending_rest;  /* set by REST; main loop exits cleanly then stands by */
 
 static void resolve(void)
 {
@@ -117,23 +128,24 @@ static int open_listen(void)
     return ls;
 }
 
-static void handle_cmd(int fd, char *line)
+/* Returns 1 if the connection should end (QUIT or REST queued). */
+static int handle_cmd(int fd, char *line)
 {
     char out[256];
     time_t now = time(NULL);
     long up = (long)(now - started);
     if (strcmp(line, "PING") == 0) {
-        snprintf(out, sizeof(out), "PONG %ld\n", up); say(fd, out); return;
+        snprintf(out, sizeof(out), "PONG %ld\n", up); say(fd, out); return 0;
     }
     if (strcmp(line, "STATUS") == 0) {
         long left = keep_until > now ? (long)(keep_until - now) : 0;
         snprintf(out, sizeof(out), "STATUS ok version=%s uptime=%ld keepawake=%ld ticks=%ld port=%d\n",
                  VERSION_STR, up, left, ticks_done, AGENT_PORT);
-        say(fd, out); return;
+        say(fd, out); return 0;
     }
     if (strcmp(line, "STOP") == 0) {
         keep_until = 0;
-        say(fd, "OK stopped\n"); return;
+        say(fd, "OK stopped\n"); return 0;
     }
     if (strncmp(line, "KEEPAWAKE", 9) == 0) {
         const char *p = line + 9;
@@ -148,22 +160,42 @@ static void handle_cmd(int fd, char *line)
             do_tick();   /* immediate first tick */
         }
         snprintf(out, sizeof(out), "OK keepawake %ld\n", sec);
-        say(fd, out); return;
+        say(fd, out); return 0;
     }
     if (strcmp(line, "REST") == 0) {
-        if (!enter_standby) { say(fd, "ERR rest unavailable\n"); return; }
+        if (!enter_standby) { say(fd, "ERR rest unavailable\n"); return 0; }
+        /* Stop keep-awake first so no PowerTick/SignalUserInput races suspend. */
+        keep_until = 0;
         say(fd, "OK rest\n");
-        /* brief pause so the reply leaves before standby tears the stack down */
-        usleep(200000);
-        int rc = enter_standby();
-        if (rc != 0) {
-            snprintf(out, sizeof(out), "ERR rest 0x%08X\n", (unsigned)rc);
-            say(fd, out);
-        }
+        /* Do NOT call EnterStandby here — sockets still open. Main loop will
+         * close everything, settle, then request standby. */
+        pending_rest = 1;
+        return 1;
+    }
+    if (strcmp(line, "QUIT") == 0) { say(fd, "BYE\n"); return 1; }
+    say(fd, "ERR unknown\n");
+    return 0;
+}
+
+static void do_rest_clean(int *ls)
+{
+    if (ls && *ls >= 0) { close(*ls); *ls = -1; }
+    keep_until = 0;
+    /* Give the OK reply and TCP teardown time to leave the stack; avoid
+     * EnterStandby while select()/accept() FDs are still live. */
+    usleep((useconds_t)REST_SETTLE_MS * 1000u);
+    if (!enter_standby) {
+        printf("[retrosync-agent] rest unavailable\n");
         return;
     }
-    if (strcmp(line, "QUIT") == 0) { say(fd, "BYE\n"); return; }
-    say(fd, "ERR unknown\n");
+    /* Best-effort filesystem flush so jailbreak loggers (neo-enabler on /data)
+     * are less likely to take getblk during suspend. sync is advisory. */
+    sync();
+    usleep(200 * 1000);
+    printf("[retrosync-agent] entering standby\n");
+    int rc = enter_standby();
+    if (rc != 0)
+        printf("[retrosync-agent] EnterStandby returned 0x%08X\n", (unsigned)rc);
 }
 
 int main(void)
@@ -174,6 +206,7 @@ int main(void)
     started = time(NULL);
     keep_until = 0;
     ticks_done = 0;
+    pending_rest = 0;
 
     int ls = open_listen();
     if (ls < 0) {
@@ -186,6 +219,11 @@ int main(void)
     int accept_fails = 0;
 
     for (;;) {
+        if (pending_rest) {
+            do_rest_clean(&ls);
+            return 0;
+        }
+
         time_t now = time(NULL);
         if (keep_until > 0) {
             if (now >= keep_until) {
@@ -253,10 +291,11 @@ int main(void)
             say(c, hi);
         }
 
-        /* serve commands on this connection until QUIT / close / idle timeout */
+        /* serve commands on this connection until QUIT / REST / close / idle */
         len = 0;
         time_t idle_deadline = time(NULL) + 120;
         for (;;) {
+            if (pending_rest) break;
             now = time(NULL);
             if (keep_until > 0 && now >= keep_until) keep_until = 0;
             if (keep_until > 0 && now >= next_tick) { do_tick(); next_tick = now + TICK_SECONDS; }
@@ -272,11 +311,12 @@ int main(void)
             if (k == 0) continue;
             len = 0;
             idle_deadline = time(NULL) + 120;
-            if (strcmp(line, "QUIT") == 0) { say(c, "BYE\n"); break; }
-            handle_cmd(c, line);
-            /* REST may have put the console to sleep; either way we're done with this client */
-            if (strcmp(line, "REST") == 0) break;
+            if (handle_cmd(c, line)) break;
         }
         close(c);
+        if (pending_rest) {
+            do_rest_clean(&ls);
+            return 0;
+        }
     }
 }
