@@ -8,10 +8,11 @@ include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 ELF := retrosync-pair.elf
 REST := retrosync-rest.elf
 AWAKE := retrosync-awake.elf
+AGENT := retrosync-agent.elf
 CFLAGS := -Wall -Werror -O2
 LIBS := -lSceUserService -lSceRegMgr
 
-all: $(ELF) $(REST) $(AWAKE)
+all: $(ELF) $(REST) $(AWAKE) $(AGENT)
 
 $(REST): rest.c
 	$(CC) $(CFLAGS) -o $@ $^ -lSceSystemService
@@ -19,11 +20,14 @@ $(REST): rest.c
 $(AWAKE): awake.c
 	$(CC) $(CFLAGS) -o $@ $^ -lSceSystemService
 
+$(AGENT): agent.c
+	$(CC) $(CFLAGS) -o $@ $^ -lSceSystemService
+
 $(ELF): pair.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
 clean:
-	rm -f $(ELF) $(REST) $(AWAKE)
+	rm -f $(ELF) $(REST) $(AWAKE) $(AGENT)
 
 test: $(ELF)
 	$(PS5_DEPLOY) -h $(PS5_HOST) -p $(PS5_PORT) $^

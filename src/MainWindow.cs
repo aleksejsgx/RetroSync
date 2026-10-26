@@ -419,13 +419,15 @@ namespace RetroSync
         }
 
         // ------------------------------------------------------------------ state
-        public void SetBusy(bool b)
+        public void SetBusy(bool b, bool allowKeepAwake = true)
         {
-            if (InvokeRequired) { BeginInvoke(new Action(() => SetBusy(b))); return; }
+            if (InvokeRequired) { BeginInvoke(new Action(() => SetBusy(b, allowKeepAwake))); return; }
             Busy = b;
             dryToggle.Enabled = !b;
             foreach (var p in pages.Values) p.BusyChanged(b);
-            if (b) StartKeepAwake(); else StopKeepAwake();
+            // Rest mode must never start keep-awake (that was sending the helper right before REST).
+            if (b) { if (allowKeepAwake) StartKeepAwake(); }
+            else StopKeepAwake();
         }
 
         void StartKeepAwake()
@@ -660,17 +662,17 @@ namespace RetroSync
             if (Busy) return;
             if (Demo.On) { DarkDialog.Info(this, "Demo", "Demo mode does not send anything."); return; }
             string restEn =
-                "RetroSync sends the PS5 (" + Settings.FtpHost + ", ELF loader on port " + PairHelper.LoaderPort + ") a small payload that puts it into rest mode.\n\n" +
+                "RetroSync sends the PS5 (" + Settings.FtpHost + ", console agent on port " + AgentClient.PortOf(Settings) + ", or the ELF loader on port " + PairHelper.LoaderPort + ") a command that puts it into rest mode.\n\n" +
                 "Save open games first: the current game is suspended or closed as with PS button \u203A Power \u203A Rest Mode.\n\n" +
                 "Warning: rest mode can be unstable on jailbroken consoles \u2014 the jailbreak (and FTP) may not come back after wake, and some firmwares have crashed on the rest transition. Prefer leaving the PS5 awake unless you need rest mode. This is never done automatically after a sync.";
             string restIt =
-                "RetroSync invia al PS5 (" + Settings.FtpHost + ", ELF loader sulla porta " + PairHelper.LoaderPort + ") un piccolo payload che lo mette a riposo.\n\n" +
+                "RetroSync invia al PS5 (" + Settings.FtpHost + ", agent sulla porta " + AgentClient.PortOf(Settings) + ", o l'ELF loader sulla porta " + PairHelper.LoaderPort + ") un comando che lo mette a riposo.\n\n" +
                 "Salva le partite aperte: il gioco corrente viene sospeso o chiuso come da PS \u203A Spegnimento \u203A Modalit\u00E0 riposo.\n\n" +
                 "Attenzione: la modalit\u00E0 riposo pu\u00F2 essere instabile sui PS5 jailbroken \u2014 il jailbreak (e l'FTP) potrebbero non ripartire al risveglio, e su alcuni firmware la transizione ha causato crash. Meglio lasciare il PS5 acceso se non ti serve il riposo. Non viene mai fatto automaticamente dopo una sync.";
             if (DarkDialog.Ask(this, Lang.T("Put the PS5 into rest mode?", "Mettere il PS5 a riposo?"),
                 Lang.T(restEn, restIt),
                 Lang.T("Rest mode", "Metti a riposo"), Lang.T("Cancel", "Annulla"), Ico.Power, Theme.Warn) != DialogResult.OK) return;
-            SetBusy(true);
+            SetBusy(true, false);
             ShowWake(BannerKind.Busy, "Rest mode", "sending the command to " + Settings.FtpHost + "\u2026", 0);
             Log("Rest mode for the PS5 (" + Settings.FtpHost + ")\u2026");
             var s = Settings;

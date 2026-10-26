@@ -103,3 +103,47 @@ r=subprocess.run(["/tmp/awake-host"],stderr=subprocess.PIPE,stdout=subprocess.PI
 check("awake(C): no functions -> notice and exit 3", r.returncode==3 and "unavailable" in r.stderr)
 print("AWAKE OK" if ok else "AWAKE FAILED"); raise SystemExit(0 if ok else 1)
 PY3
+# resident agent (fast timings)
+cc -Wall -O1 -DTICK_SECONDS=1 -DHARD_CAP_SECONDS=8 -o /tmp/agent-host ../../payload/agent.c agent_stubs.c
+python3 - <<'PYA'
+import socket, subprocess, os, time
+ok=True
+def check(n,c,info=""):
+    global ok; print(("PASS  " if c else "FAIL  ")+n, info); ok &= bool(c)
+def talk(lines, wait_hello=True):
+    s=socket.create_connection(("127.0.0.1",9310),2); s.settimeout(5); f=s.makefile("rw")
+    f.write("RETROSYNC-AGENT 1\n"); f.flush()
+    hello=f.readline().strip()
+    out=[hello]
+    for line in lines:
+        f.write(line+"\n"); f.flush(); out.append(f.readline().strip())
+    s.close(); return out
+p=subprocess.Popen(["/tmp/agent-host"], stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+time.sleep(0.3)
+r=talk(["PING","STATUS"])
+check("agent(C): hello", r[0].startswith("OK retrosync-agent 1"), r[0])
+check("agent(C): PING", r[1].startswith("PONG "), r[1])
+check("agent(C): STATUS", r[2].startswith("STATUS ok") and "keepawake=0" in r[2], r[2])
+r=talk(["KEEPAWAKE 5","STATUS"])
+check("agent(C): KEEPAWAKE", r[1]=="OK keepawake 5", r[1])
+check("agent(C): keepawake active", "keepawake=" in r[2] and "keepawake=0" not in r[2], r[2])
+time.sleep(1.5)
+# ticks while disconnected
+err_so_far=""
+r=talk(["STOP"])
+check("agent(C): STOP", r[1]=="OK stopped", r[1])
+# hard cap
+r=talk(["KEEPAWAKE 9999"])
+check("agent(C): hard cap", r[1]=="OK keepawake 8", r[1])
+r=talk(["REST"])
+check("agent(C): REST", r[1]=="OK rest", r[1])
+# wrong hello
+s=socket.create_connection(("127.0.0.1",9310),2); s.settimeout(3)
+s.sendall(b"HELLO\n"); bad=s.recv(64).decode(); s.close()
+check("agent(C): wrong hello refused", bad.startswith("ERR hello"), bad.strip())
+# second instance exits
+p2=subprocess.run(["/tmp/agent-host"],stderr=subprocess.PIPE,stdout=subprocess.PIPE,text=True,timeout=3)
+check("agent(C): second instance exits (port busy)", p2.returncode==2 and "busy" in p2.stdout, (p2.returncode, p2.stdout.strip()))
+p.terminate(); p.wait(3)
+print("AGENT OK" if ok else "AGENT FAILED"); raise SystemExit(0 if ok else 1)
+PYA

@@ -1,6 +1,6 @@
-// RetroSync - keep-awake helper: sends retrosync-awake.elf to the ELF loader and holds a TCP
-// session on 9304 so the helper keeps resetting the PS5 auto-rest timer during a long sync/backup.
-// Source: payload/awake.c (MIT). Nothing is left resident after the job ends.
+// RetroSync - keep-awake during sync/backup.
+// Prefers the resident console agent (KEEPAWAKE on TCP 9310). Falls back to sending
+// retrosync-awake.elf to the ELF loader on 9021 when the agent is not running.
 using System;
 using System.IO;
 using System.Net.Sockets;
@@ -13,17 +13,21 @@ namespace RetroSync
     {
         public const string ResourceName = "retrosync-awake.elf";
         public const int HelperPort = 9304;
+        public const int DefaultSeconds = 900;   // 15 min, matches agent hard-cap window for a long job
 #pragma warning disable 649
         public static Func<byte[]> ElfOverride;   // tests only
 #pragma warning restore 649
         public static int ConnectWaitMs = 20000;
 
+        enum Mode { None, Agent, Elf }
+        Mode mode;
         TcpClient tcp;
         NetworkStream stream;
         Thread pinger;
         volatile bool stop;
+        AppSettings settings;
         public string LastHello = "";
-        public bool Connected { get { return tcp != null && tcp.Connected; } }
+        public bool Connected { get { return mode == Mode.Agent || (tcp != null && tcp.Connected); } }
 
         public static byte[] LoadElf()
         {
@@ -35,29 +39,39 @@ namespace RetroSync
             throw new Exception("The keep-awake payload (" + ResourceName + ") is not included in this RetroSync.exe.");
         }
 
-        // Fire-and-forget start: send ELF, connect, send hello. Returns null if it could not start (caller logs and continues).
         public static AwakeHelper TryStart(AppSettings s, Action<string> log)
         {
             if (log == null) log = _ => { };
             string host = (s.FtpHost ?? "").Trim();
             if (host.Length == 0) return null;
+
+            // 1) resident agent
+            string detail;
+            if (AgentClient.TryKeepAwake(s, DefaultSeconds, log, out detail))
+            {
+                var h = new AwakeHelper { mode = Mode.Agent, settings = s, LastHello = detail };
+                return h;
+            }
+            log("Console agent keep-awake unavailable (" + detail + "); trying ELF loader on port " + PairHelper.LoaderPort + "\u2026");
+
+            // 2) one-shot ELF on 9021
             try
             {
                 var elf = LoadElf();
                 log("Sending keep-awake helper to " + host + ":" + PairHelper.LoaderPort + " (" + elf.Length / 1024 + " KB)\u2026");
                 PairHelper.SendElf(host, elf);
-                var h = new AwakeHelper();
-                h.Connect(host, log);
+                var h = new AwakeHelper { mode = Mode.Elf, settings = s };
+                h.ConnectElf(host, log);
                 return h;
             }
             catch (Exception e)
             {
-                log("Keep-awake helper not started: " + e.Message + " (sync continues without it)");
+                log("Keep-awake not started: " + e.Message + " \u2014 " + AgentClient.MissingHint);
                 return null;
             }
         }
 
-        void Connect(string host, Action<string> log)
+        void ConnectElf(string host, Action<string> log)
         {
             var end = DateTime.UtcNow.AddMilliseconds(ConnectWaitMs);
             Exception last = null;
@@ -107,6 +121,11 @@ namespace RetroSync
         public void Dispose()
         {
             stop = true;
+            if (mode == Mode.Agent && settings != null)
+            {
+                try { AgentClient.TryStopKeepAwake(settings, _ => { }); } catch { }
+                mode = Mode.None; return;
+            }
             try
             {
                 if (stream != null)
@@ -118,7 +137,7 @@ namespace RetroSync
             }
             catch { }
             try { if (tcp != null) tcp.Close(); } catch { }
-            tcp = null; stream = null;
+            tcp = null; stream = null; mode = Mode.None;
         }
     }
 

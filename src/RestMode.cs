@@ -1,8 +1,8 @@
 // RetroSync - "Rest mode": puts the user's own PS5 into rest mode.
-// Sends the one-shot helper retrosync-rest.elf (payload/rest.c, MIT) to the ELF loader on 9021; the helper
-// calls the system's enter-standby function and exits. RetroSync then watches Remote Play discovery
-// (UDP 9302: "620 Server Standby") and the FTP port to confirm. No reboot / power-off code anywhere.
-// (Sony's Remote Play "standby" command needs a full Remote Play session, so it is not used.)
+// Prefers the resident console agent (retrosync-agent.elf on TCP 9310); falls back to sending the
+// one-shot helper retrosync-rest.elf to the ELF loader on 9021. The helper / agent calls the
+// system's enter-standby function. RetroSync then watches Remote Play discovery (UDP 9302:
+// "620 Server Standby") and the FTP port to confirm. No reboot / power-off code anywhere.
 using System;
 using System.IO;
 using System.Threading;
@@ -12,7 +12,9 @@ namespace RetroSync
     static class RestMode
     {
         public const string ResourceName = "retrosync-rest.elf";
+#pragma warning disable 649
         public static Func<byte[]> ElfOverride;   // tests only
+#pragma warning restore 649
         public static int ConfirmSeconds = 60;
         public static int PollMs = 1500;
 
@@ -31,11 +33,27 @@ namespace RetroSync
         {
             if (log == null) log = x => { };
             string host = (s.FtpHost ?? "").Trim();
-            if (host.Length == 0) throw new Exception("Inserisci l'IP del PS5 nelle Settings.");
-            var elf = LoadElf();
-            log("Sending the rest-mode command to " + host + ":" + PairHelper.LoaderPort + "\u2026");
-            PairHelper.SendElf(host, elf);
-            log("Command sent: waiting for the PS5 to enter rest mode\u2026");
+            if (host.Length == 0) throw new Exception("Enter the PS5 IP address in Settings.");
+
+            string agentDetail;
+            bool viaAgent = AgentClient.TryRest(s, log, out agentDetail);
+            if (!viaAgent)
+            {
+                log("Console agent unavailable (" + agentDetail + "); trying ELF loader on port " + PairHelper.LoaderPort + "\u2026");
+                try
+                {
+                    var elf = LoadElf();
+                    log("Sending the rest-mode command to " + host + ":" + PairHelper.LoaderPort + "\u2026");
+                    PairHelper.SendElf(host, elf);
+                    log("Command sent: waiting for the PS5 to enter rest mode\u2026");
+                }
+                catch (Exception e)
+                {
+                    throw new Exception(e.Message + " " + AgentClient.MissingHint);
+                }
+            }
+            else log("Waiting for the PS5 to enter rest mode\u2026");
+
             var end = DateTime.UtcNow.AddSeconds(ConfirmSeconds);
             bool ftpGone = false;
             while (DateTime.UtcNow < end)
@@ -47,7 +65,6 @@ namespace RetroSync
                 bool ftp = Ps5Probe.FtpAnswers(host, s.FtpPort, 1500, out ms);
                 if (!ftp && (!s.Wake.UseDiscovery || d == null))
                 {
-                    // FTP down and no discovery answer: either still going down, or resting without network features
                     if (ftpGone && !s.Wake.UseDiscovery) { log("The PS5 no longer answers (FTP down): rest mode is likely."); return true; }
                     ftpGone = true;
                 }

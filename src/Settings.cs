@@ -56,6 +56,8 @@ namespace RetroSync
         public bool SignInAfterWake = true;
         // New in 2.2.3: send retrosync-awake.elf during sync/backup so the PS5 auto-rest timer does not fire.
         public bool KeepAwakeDuringJobs = true;
+        // TCP port of retrosync-agent.elf (Payload Manager autoload). 0 = default 9310.
+        public int AgentPort = 9310;
 
         public ulong CredentialValue()
         {

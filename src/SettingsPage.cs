@@ -26,7 +26,7 @@ namespace RetroSync
         DarkTextField cred, waitS, settleS, pollS;
         Segmented after;
         Toggle useDdp, signInAfterWake, keepAwake;
-        Label wakeResult, connResult;
+        Label wakeResult, connResult, agentStatus;
         Segmented langSeg;
         DarkButton pairBtn, restBtn, probeBtn, testWakeBtn, connBtn;
 
@@ -152,8 +152,11 @@ namespace RetroSync
             useDdp = Ui.Add(c, new Toggle("Read PS5 status over the network (rest / awake / firmware)", true), 240, y + 2); y += 36;
             signInAfterWake = Ui.Add(c, new Toggle(Lang.T("After wake: sign in (Remote Play session, no video) — experimental",
                 "Dopo l'accensione: accedi (sessione Remote Play, senza video) — sperimentale"), true), 240, y + 2); y += 34;
-            keepAwake = Ui.Add(c, new Toggle(Lang.T("During sync/backup: keep the PS5 awake (helper on port 9021)",
-                "Durante sync/backup: tieni il PS5 sveglio (helper sulla porta 9021)"), true), 240, y + 2); y += 34;
+            keepAwake = Ui.Add(c, new Toggle(Lang.T("During sync/backup: keep the PS5 awake (console agent or helper)",
+                "Durante sync/backup: tieni il PS5 sveglio (agent sulla console o helper)"), true), 240, y + 2); y += 34;
+            agentStatus = Ui.Label(c, Lang.T("Console agent: not checked yet", "Agent sulla console: non ancora verificato"), Theme.F12, Theme.Muted, 240, y, 620, 20);
+            agentStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            y += 28;
             Ui.Label(c, Lang.T("If sign-in fails (passcode, unsupported firmware, …): the PS5 will return to rest about 5 minutes after a network wake if nobody signs in.",
                 "Se l'accesso non riesce (passcode, firmware non supportato, …): il PS5 torna a riposo circa 5 minuti dopo un risveglio di rete se nessuno accede."),
                 Theme.F12, Theme.Muted, 240, y, 620, 36).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -240,6 +243,7 @@ namespace RetroSync
             dolGc.SetSilently(d.SyncGc); dolWii.SetSilently(d.SyncWii); dolInSave.SetSilently(d.IncludeInSyncSave);
             autoStart.SetSilently(Autostart.IsEnabled()); toTray.SetSilently(s.Ui.MinimizeToTray);
             wakeCard.Invalidate();
+            RefreshAgentStatus();
         }
 
         static bool Int(DarkTextField f, int min, int max, out int v) { return int.TryParse(f.Text.Trim(), out v) && v >= min && v <= max; }
@@ -351,6 +355,7 @@ namespace RetroSync
                 wakeResult.Text = (d.Standby ? Lang.T("In rest mode") : d.Awake ? Lang.T("Awake") : d.Code + " " + d.StatusText) +
                     (d.HostName.Length > 0 ? " \u00B7 " + d.HostName : "") + (d.Firmware.Length > 0 ? " \u00B7 firmware " + d.Firmware : "");
                 W.Log("Remote Play status: " + wakeResult.Text);
+                RefreshAgentStatus();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
@@ -401,6 +406,37 @@ namespace RetroSync
                 wakeResult.ForeColor = Theme.Ok; wakeResult.Text = "\u2714 Pairto a " + r.Nickname;
                 wakeCard.Invalidate();
                 W.SettingsSaved();
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+
+        void RefreshAgentStatus()
+        {
+            if (agentStatus == null) return;
+            if (Demo.On) { agentStatus.ForeColor = Theme.Muted; agentStatus.Text = Lang.T("Console agent: (demo)", "Agent sulla console: (demo)"); return; }
+            string ip = host.Text.Trim();
+            if (ip.Length == 0) { agentStatus.ForeColor = Theme.Muted; agentStatus.Text = Lang.T("Console agent: set the PS5 IP first", "Agent sulla console: imposta prima l'IP del PS5"); return; }
+            agentStatus.ForeColor = Theme.Muted;
+            agentStatus.Text = Lang.T("Console agent: checking…", "Agent sulla console: verifica…");
+            var snap = S; snap.FtpHost = ip;
+            Task.Factory.StartNew(() => { AgentStatus st; bool ok = AgentClient.TryProbe(snap, out st); return new object[] { ok, st }; }).ContinueWith(t =>
+            {
+                if (t.IsFaulted || agentStatus == null) return;
+                bool ok = (bool)((object[])t.Result)[0];
+                var st = (AgentStatus)((object[])t.Result)[1];
+                if (ok)
+                {
+                    agentStatus.ForeColor = Theme.Ok;
+                    agentStatus.Text = Lang.T("Console agent: online", "Agent sulla console: online") +
+                        " · v" + st.Version + " · port " + st.Port + " · up " + st.UptimeSec + " s" +
+                        (st.KeepAwakeLeft > 0 ? " · keep-awake " + st.KeepAwakeLeft + " s" : "");
+                }
+                else
+                {
+                    agentStatus.ForeColor = Theme.Warn;
+                    agentStatus.Text = Lang.T("Console agent: not reachable", "Agent sulla console: non raggiungibile") +
+                        " (port " + AgentClient.PortOf(snap) + ") — " + Lang.T("add retrosync-agent to Payload Manager autoload", "aggiungi retrosync-agent all'autoload di Payload Manager");
+                }
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
