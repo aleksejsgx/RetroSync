@@ -29,7 +29,7 @@ PS5Upload says the same in its own sources: its registration is “ported from p
      `Client-Type: dabfa2ec873de5839bee8d3f4c0239c4282c07c25c6077a2931afcf0adc0d34f\r\nNp-AccountId: <base64 of 8-byte little-endian PSN account id>\r\n`.
    - Key = from `PS5_INIT_KEY` + the 8-digit **PIN** shown on the PS5 (Settings › System › Remote Play › Link Device); IV = first 16 bytes of HMAC-SHA256(fixed key, nonce ‖ counter).
    - The reply body is decrypted with a fresh cipher and contains `PS5-RegistKey`, `RP-Key`, `PS5-Mac`, `PS5-Nickname`, `AP-Name`. Errors come back as `RP-Application-Reason` (e.g. `80108b09` = wrong/expired PIN).
-5. **Wake & sign in** (PS5Upload `rp_session.rs`): an extra Remote Play session using `RP-Key` that signs the user in straight to the home screen. **Not implemented in 2.0** (much bigger protocol, and FTP only needs the console awake with the payload loaded). RetroSync stores `RpKey` so it can be added later.
+5. **Wake & sign in** (added in 2.2.3): an extra Remote Play control session using `RP-Key` that signs the user in. Implemented in `RpSession.cs` from playactor (ISC); behaviour cross-checked against public descriptions. No video stream. Experimental until verified on the target firmware.
 
 ### What the PS5 needs (console settings)
 

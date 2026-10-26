@@ -42,7 +42,7 @@ namespace RetroSync
     {
         public string Credential = "";      // decimal "user-credential" (derived from RegistKey, or typed in)
         public string RegistKey = "";       // PS5-RegistKey (hex) from the pairing
-        public string RpKey = "";           // RP-Key (hex) from the pairing, kept for a future "wake and sign in"
+        public string RpKey = "";           // RP-Key (hex) from the pairing, used by Wake & sign in after a network wake
         public string AccountId = "";       // PSN account id (base64) sent by the pairing helper; informational, kept so older files still load
         public string Mac = "";
         public string Nickname = "";
@@ -51,6 +51,11 @@ namespace RetroSync
         public int SettleSeconds = 8;       // extra wait once FTP answers (payload start-up)
         public string AfterWake = "all";    // saves | config | all | none
         public bool UseDiscovery = true;    // ask the PS5 for its status (UDP 9302) for the status chips
+        // New in 2.2.3: after a network wake, open a Remote Play control session so the console signs the user in.
+        // Default on when a pairing stored an RP-Key; falls back gracefully if sign-in fails.
+        public bool SignInAfterWake = true;
+        // New in 2.2.3: send retrosync-awake.elf during sync/backup so the PS5 auto-rest timer does not fire.
+        public bool KeepAwakeDuringJobs = true;
 
         public ulong CredentialValue()
         {

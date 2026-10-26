@@ -219,7 +219,7 @@ namespace RetroSync
         // policy Merge: 3-way per key against the last synced values (base); both changed -> newer side wins (conflict).
         // policy ToPs5 / ToPc: the given side receives every differing shared value of the other.
         // policy Merge: per key, compares each side with its own value at the last sync (basePc / basePs5):
-        //   only one side changed -> it wins; neither changed -> both kept; both changed or no history -> newer file wins (conflict).
+        //   only one side changed -> it wins; neither changed -> both kept; both changed or first sync -> newer file wins (conflict).
         // policy ToPs5 / ToPc: the given side receives every differing shared value of the other.
         public static KvMergeResult Merge(byte[] pcData, byte[] psData, Dictionary<string, string> basePc, Dictionary<string, string> basePs5,
             KeyFilter f, bool pcNewer, Dir policy)

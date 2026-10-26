@@ -265,7 +265,7 @@ namespace RetroSync
                 it.Conflict = true;
                 Dir n = Newer(it);
                 it.Direction = n;
-                it.Reason = (it.Prev == null ? "no history, " : "changed on both sides, ") + (n == Dir.ToPs5 ? "newer on PC" : n == Dir.ToPc ? "newer on PS5" : "same time: choose yourself");
+                it.Reason = (it.Prev == null ? Lang.T("first sync, ", "prima sync, ") : Lang.T("changed on both sides, ", "modificato su entrambi i lati, ")) + (n == Dir.ToPs5 ? Lang.T("newer on PC", "più recente sul PC") : n == Dir.ToPc ? Lang.T("newer on PS5", "più recente sul PS5") : Lang.T("same time: choose yourself", "stessa data: scegli tu"));
                 if (n == Dir.None) it.Selected = false;
             }
         }

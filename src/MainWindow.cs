@@ -78,6 +78,8 @@ namespace RetroSync
         NotifyIcon tray;
         bool exiting, trayHintShown;
         public static bool StartHidden;   // set by --minimized (autostart)
+        public static System.Threading.EventWaitHandle ShowSignal;  // second-instance restore (Program.cs)
+        AwakeHelper awake;
 
         public MainWindow(string startPage)
         {
@@ -134,6 +136,22 @@ namespace RetroSync
                 }
             };
             SetupTray();
+            if (ShowSignal != null)
+            {
+                var th = new System.Threading.Thread(() =>
+                {
+                    try
+                    {
+                        while (ShowSignal != null)
+                        {
+                            if (ShowSignal.WaitOne(500)) Ui(() => { try { ShowFromTray(); } catch { } });
+                        }
+                    }
+                    catch (ObjectDisposedException) { }
+                    catch (System.Threading.AbandonedMutexException) { }
+                }) { IsBackground = true, Name = "RetroSync-ShowSignal" };
+                th.Start();
+            }
             Resize += (s, e) => { if (WindowState == FormWindowState.Minimized && Settings.Ui.MinimizeToTray) HideToTray(); };
             FormClosing += (s, e) =>
             {
@@ -149,8 +167,10 @@ namespace RetroSync
             Navigate(startPage == "wake" ? "settings" : startPage ?? "dashboard");
             if (startPage == "wakebusy" && Demo.On) Shown += (s, e) => BeginInvoke(new Action(() => { Navigate("dashboard"); ShowWake(BannerKind.Busy, "Wake PS5", "signal sent to " + Settings.FtpHost + " \u00B7 waiting for the FTP server (14 s of " + Settings.Wake.WaitSeconds + " s)\u2026", 8); }));
             if (startPage == "wake") Shown += (s, e) => BeginInvoke(new Action(() => ((SettingsPage)pages["settings"]).ScrollToWake()));
+            FileLog.EnsureOpen();
             if (err != null) Log(err);
-            Log("RetroSync " + Program.Version + " \u2014 settings: " + SettingsStore.SettingsPath);
+            Log("RetroSync " + Program.Version + " — settings: " + SettingsStore.SettingsPath);
+            Log("Session log: " + (FileLog.Dir));
         }
 
         void SetupTray()
@@ -405,6 +425,30 @@ namespace RetroSync
             Busy = b;
             dryToggle.Enabled = !b;
             foreach (var p in pages.Values) p.BusyChanged(b);
+            if (b) StartKeepAwake(); else StopKeepAwake();
+        }
+
+        void StartKeepAwake()
+        {
+            if (Demo.On || awake != null) return;
+            if (Settings.Wake == null || !Settings.Wake.KeepAwakeDuringJobs) return;
+            // Only once the console answers FTP (during wake itself the loader is not up yet).
+            int ms; if (!Ps5Probe.FtpAnswers(Settings.FtpHost, Settings.FtpPort, 800, out ms) && Status.Power != Ps5Power.FtpOnline) return;
+            var s = Settings;
+            Task.Factory.StartNew(() => AwakeHelper.TryStart(s, Log)).ContinueWith(t =>
+            {
+                if (!t.IsFaulted && t.Result != null)
+                {
+                    if (!Busy) { t.Result.Dispose(); return; }
+                    awake = t.Result;
+                }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        void StopKeepAwake()
+        {
+            var a = awake; awake = null;
+            if (a != null) Task.Factory.StartNew(() => { try { a.Dispose(); } catch { } });
         }
 
         public void SetDryRun(bool v)
@@ -431,6 +475,7 @@ namespace RetroSync
         public void Log(string s)
         {
             string line = DateTime.Now.ToString("HH:mm:ss") + "  " + s;
+            FileLog.Write(line);
             Ui(() =>
             {
                 LogLines.Add(line);
@@ -536,13 +581,30 @@ namespace RetroSync
             var s = Settings;
             var start = DateTime.Now;
             string lastPhase = null;
-            Task.Factory.StartNew(() => Ps5Probe.WakeAndWait(s, st =>
+            Task.Factory.StartNew(() =>
             {
-                int el = (int)(DateTime.Now - start).TotalSeconds;
-                string phase = st.Split('\u2026')[0];
-                if (phase != lastPhase) { lastPhase = phase; Log("  " + st); }
-                Ui(() => ShowWake(BannerKind.Busy, "Wake PS5", st, Math.Min(99, el * 100 / Math.Max(1, s.Wake.WaitSeconds))));
-            }, () => wakeCancelRequested)).ContinueWith(t =>
+                bool up = Ps5Probe.WakeAndWait(s, st =>
+                {
+                    int el = (int)(DateTime.Now - start).TotalSeconds;
+                    string phase = st.Split('\u2026')[0];
+                    if (phase != lastPhase) { lastPhase = phase; Log("  " + st); }
+                    Ui(() => ShowWake(BannerKind.Busy, "Wake PS5", st, Math.Min(99, el * 100 / Math.Max(1, s.Wake.WaitSeconds))));
+                }, () => wakeCancelRequested);
+                if (!up) return new object[] { false, null };
+                RpSessionResult sign = null;
+                if (s.Wake.SignInAfterWake && RpSession.CanSignIn(s.Wake) && !wakeCancelRequested)
+                {
+                    Ui(() => ShowWake(BannerKind.Busy, "Wake & sign in", "opening a Remote Play session so the PS5 signs you in\u2026", 90));
+                    Log("Wake & sign in (experimental)\u2026");
+                    sign = RpSession.SignIn(s.FtpHost, s.Wake, x => Log("  " + x), () => wakeCancelRequested);
+                }
+                else if (s.Wake.SignInAfterWake && !RpSession.CanSignIn(s.Wake))
+                {
+                    Log("Wake & sign in skipped: pair the PS5 once so RetroSync stores the RP-Key.");
+                    Log(RpSession.FallbackNotice);
+                }
+                return new object[] { true, sign };
+            }).ContinueWith(t =>
             {
                 wakeRunning = false;
                 SetBusy(false);
@@ -552,7 +614,10 @@ namespace RetroSync
                     ShowWake(BannerKind.Bad, "Wake failed", Root(t.Exception), -1);
                     return;
                 }
-                if (!t.Result)
+                var pair = (object[])t.Result;
+                bool up = (bool)pair[0];
+                var sign = pair[1] as RpSessionResult;
+                if (!up)
                 {
                     if (wakeCancelRequested) { HideWake(); Log("Wake cancelled."); return; }
                     Log("The PS5 did not reply within " + s.Wake.WaitSeconds + " s.");
@@ -563,10 +628,26 @@ namespace RetroSync
                     return;
                 }
                 Log("PS5 ready: FTP is up.");
-                ActivityLog.Add(new ActivityEntry { Kind = "Wake", Title = "Wake PS5", Detail = "PS5 awake, FTP up after " + (int)(DateTime.Now - start).TotalSeconds + " s", Status = "ok" });
+                if (sign != null && sign.Ok)
+                {
+                    Log("Signed in on the PS5.");
+                    ShowWake(BannerKind.Ok, "PS5 awake and signed in", "FTP up on " + s.FtpHost + ":" + s.FtpPort, -1);
+                    ActivityLog.Add(new ActivityEntry { Kind = "Wake", Title = "Wake & sign in", Detail = "PS5 awake and signed in after " + (int)(DateTime.Now - start).TotalSeconds + " s", Status = "ok" });
+                }
+                else if (sign != null)
+                {
+                    Log("Wake & sign in did not complete: " + sign.Detail);
+                    Log(RpSession.FallbackNotice);
+                    ShowWake(BannerKind.Warn, "PS5 awake \u00B7 sign-in skipped", sign.Detail + " \u2014 " + RpSession.FallbackNotice, -1);
+                    ActivityLog.Add(new ActivityEntry { Kind = "Wake", Title = "Wake PS5", Detail = "awake; sign-in skipped: " + sign.Detail, Status = "warn" });
+                }
+                else
+                {
+                    ActivityLog.Add(new ActivityEntry { Kind = "Wake", Title = "Wake PS5", Detail = "PS5 awake, FTP up after " + (int)(DateTime.Now - start).TotalSeconds + " s", Status = "ok" });
+                    ShowWake(BannerKind.Ok, "PS5 awake", "FTP up on " + s.FtpHost + ":" + s.FtpPort, -1);
+                }
                 Status = new Ps5State { Power = Ps5Power.FtpOnline }; ApplyStatus();
-                ShowWake(BannerKind.Ok, "PS5 awake", "FTP up on " + s.FtpHost + ":" + s.FtpPort, -1);
-                var hide = new Timer { Interval = 6000 }; hide.Tick += (o, e) => { hide.Stop(); hide.Dispose(); if (!Busy) HideWake(); }; hide.Start();
+                var hide = new Timer { Interval = 8000 }; hide.Tick += (o, e) => { hide.Stop(); hide.Dispose(); if (!Busy) HideWake(); }; hide.Start();
                 RefreshStatus(true);
                 if (after == "saves") StartRetroArch(SyncScope.Saves);
                 else if (after == "config") StartRetroArch(SyncScope.Config);
@@ -578,10 +659,16 @@ namespace RetroSync
         {
             if (Busy) return;
             if (Demo.On) { DarkDialog.Info(this, "Demo", "Demo mode does not send anything."); return; }
-            if (DarkDialog.Ask(this, Lang.T("Put the PS5 into rest mode?", "Mettere il PS5 a riposo?"),
+            string restEn =
                 "RetroSync sends the PS5 (" + Settings.FtpHost + ", ELF loader on port " + PairHelper.LoaderPort + ") a small payload that puts it into rest mode.\n\n" +
-                "Save open games first: the current game is suspended or closed as with PS button \u203A Power \u203A Rest Mode. " +
-                "jailbreak payloads (including FTP) may not come back after wake.",
+                "Save open games first: the current game is suspended or closed as with PS button \u203A Power \u203A Rest Mode.\n\n" +
+                "Warning: rest mode can be unstable on jailbroken consoles \u2014 the jailbreak (and FTP) may not come back after wake, and some firmwares have crashed on the rest transition. Prefer leaving the PS5 awake unless you need rest mode. This is never done automatically after a sync.";
+            string restIt =
+                "RetroSync invia al PS5 (" + Settings.FtpHost + ", ELF loader sulla porta " + PairHelper.LoaderPort + ") un piccolo payload che lo mette a riposo.\n\n" +
+                "Salva le partite aperte: il gioco corrente viene sospeso o chiuso come da PS \u203A Spegnimento \u203A Modalit\u00E0 riposo.\n\n" +
+                "Attenzione: la modalit\u00E0 riposo pu\u00F2 essere instabile sui PS5 jailbroken \u2014 il jailbreak (e l'FTP) potrebbero non ripartire al risveglio, e su alcuni firmware la transizione ha causato crash. Meglio lasciare il PS5 acceso se non ti serve il riposo. Non viene mai fatto automaticamente dopo una sync.";
+            if (DarkDialog.Ask(this, Lang.T("Put the PS5 into rest mode?", "Mettere il PS5 a riposo?"),
+                Lang.T(restEn, restIt),
                 Lang.T("Rest mode", "Metti a riposo"), Lang.T("Cancel", "Annulla"), Ico.Power, Theme.Warn) != DialogResult.OK) return;
             SetBusy(true);
             ShowWake(BannerKind.Busy, "Rest mode", "sending the command to " + Settings.FtpHost + "\u2026", 0);

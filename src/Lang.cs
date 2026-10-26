@@ -170,6 +170,18 @@ namespace RetroSync
             a("Demo mode does not send anything.", "In modalità demo non viene inviato nulla.");
             a("Demo mode does not copy anything.", "In modalità demo non viene copiato nulla.");
             a("Demo mode does not write anything.", "In modalità demo non viene scritto nulla.");
+
+            a("first sync, newer on PC", "prima sync, più recente sul PC");
+            a("first sync, newer on PS5", "prima sync, più recente sul PS5");
+            a("Wake & sign in", "Sveglia e accedi");
+            a("After wake: sign in (Remote Play session, no video) â experimental",
+              "Dopo l'accensione: accedi (sessione Remote Play, senza video) â sperimentale");
+            a("During sync/backup: keep the PS5 awake (helper on port 9021)",
+              "Durante sync/backup: tieni il PS5 sveglio (helper sulla porta 9021)");
+            a("The PS5 will return to rest about 5 minutes after a network wake if nobody signs in.",
+              "Il PS5 torna a riposo circa 5 minuti dopo un risveglio di rete se nessuno accede.");
+            a("Only one instance of RetroSync can run at a time now.",
+              "Ora può essere in esecuzione una sola istanza di RetroSync.");
             return m;
         }
     }

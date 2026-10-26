@@ -64,14 +64,114 @@ namespace RetroSync
                 try { Directory.Delete(tmp, true); } catch { }
             }
 
+            // ---- session (sign-in) crypto vs playactor
+            if (args.Length > 5)
+            {
+                var sess = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Dictionary<string, object>>(args[5]);
+                Func<string, string> S = k => Convert.ToString(sess[k]);
+                var nonce = RemotePlay.Hex("ae92e764882651ef89018cfa696c6938");
+                var morning = RemotePlay.Hex("1395c8cc7eca16fe982eb22e527ba3da");
+                var rk = RpSession.RegistKeyBytes("3132333435363738");
+                Check("session: auth seed == playactor", H(RpSession.AuthSeed(morning, nonce)) == S("seed"), H(RpSession.AuthSeed(morning, nonce)));
+                Check("session: ambassador == playactor", H(RpSession.AuthNonce(nonce)) == S("ambassador"));
+                string auth, did, ostype, bitrate, streamType;
+                RpSession.BuildCtrlHeaders(rk, morning, nonce, out auth, out did, out ostype, out bitrate, out streamType);
+                Check("session: RP-Auth == playactor", auth == S("auth"));
+                Check("session: RP-Did == playactor", did == S("did"));
+                Check("session: RP-OSType == playactor", ostype == S("ostype"));
+                Check("session: RP-StartBitrate == playactor", bitrate == S("bitrate"));
+                Check("session: RP-StreamingType == playactor", streamType == S("streamtype"));
+                Check("session: device id stable", H(RpSession.DeviceId(rk)) == H(RpSession.DeviceId(rk)) && H(RpSession.DeviceId(rk)) == S("didHex"));
+                Check("session: CanSignIn true when both keys present", RpSession.CanSignIn(new WakeSettings { RegistKey = "3132333435363738", RpKey = "1395c8cc7eca16fe982eb22e527ba3da" }));
+                Check("session: CanSignIn false without RP-Key", !RpSession.CanSignIn(new WakeSettings { RegistKey = "3132333435363738", RpKey = "" }));
+                Check("awake: built helper ELF present", AwakeHelper.LoadElf().Length > 1000, AwakeHelper.LoadElf().Length + " bytes");
+                Check("version is 2.2.3", Program.Version == "2.2.3");
+            }
+
             FakeDdp();
 
             FakeRegistration();
             FakePairing();
             FakeRest();
             FakeWakeAndWait();
+            FakeSessionFlow();
             Console.WriteLine(fails == 0 ? "ALL TESTS PASSED" : fails + " TEST(S) FAILED");
             return fails == 0 ? 0 : 1;
+        }
+
+        // Tiny fake console that answers session-init + ctrl, then sends LOGIN (state 0) and a heartbeat.
+        static void FakeSessionFlow()
+        {
+            RpSession.PortOverride = 19298;
+            RpSession.HoldSeconds = 8;
+            RpSession.GraceAfterLoginMs = 200;
+            var nonce = RemotePlay.Hex("ae92e764882651ef89018cfa696c6938");
+            var morning = RemotePlay.Hex("1395c8cc7eca16fe982eb22e527ba3da");
+            var rk = RpSession.RegistKeyBytes("3132333435363738");
+            var seed = RpSession.AuthSeed(morning, nonce);
+            var amb = RpSession.AuthNonce(nonce);
+            var stop = new ManualResetEvent(false);
+            var log = new List<string>();
+            var th = new Thread(() =>
+            {
+                var l1 = new TcpListener(IPAddress.Parse("127.0.0.1"), 19298);
+                l1.Start();
+                // session-init
+                using (var c = l1.AcceptTcpClient())
+                using (var s = c.GetStream())
+                {
+                    var buf = new byte[4096]; int n = s.Read(buf, 0, buf.Length);
+                    var req = Encoding.ASCII.GetString(buf, 0, n);
+                    log.Add(req.Contains("/sie/ps5/rp/sess/init") ? "init" : "init?");
+                    var resp = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nRP-Nonce: " + Convert.ToBase64String(nonce) + "\r\nContent-Length: 0\r\n\r\n");
+                    s.Write(resp, 0, resp.Length);
+                }
+                // ctrl
+                using (var c = l1.AcceptTcpClient())
+                using (var s = c.GetStream())
+                {
+                    var ms = new MemoryStream();
+                    var buf = new byte[4096];
+                    while (true)
+                    {
+                        if (!s.DataAvailable && ms.Length > 0)
+                        {
+                            var sofar = ms.ToArray();
+                            if (Encoding.ASCII.GetString(sofar).Contains("\r\n\r\n") || sofar.Length > 800) break;
+                        }
+                        int n; try { n = s.Read(buf, 0, buf.Length); } catch { break; }
+                        if (n <= 0) break; ms.Write(buf, 0, n);
+                        if (Encoding.ASCII.GetString(ms.ToArray()).Contains("\r\n\r\n")) break;
+                    }
+                    log.Add("ctrl");
+                    var ok = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+                    s.Write(ok, 0, ok.Length);
+                    // wait for client's LOGIN header (8 bytes, unencrypted)
+                    try { s.Read(buf, 0, 8); } catch { }
+                    // send LOGIN state 0 (encrypted payload, remote counter 1)
+                    var payload = RpSession.AuthCfb(seed, amb, 1, new byte[] { 0x00 }, true);
+                    var msg = new byte[8 + payload.Length];
+                    msg[0] = 0; msg[1] = 0; msg[2] = 0; msg[3] = (byte)payload.Length;
+                    msg[4] = 0; msg[5] = 0x05;
+                    Buffer.BlockCopy(payload, 0, msg, 8, payload.Length);
+                    s.Write(msg, 0, msg.Length);
+                    // one heartbeat
+                    var hb = new byte[8]; hb[4] = 0; hb[5] = 0xfe;
+                    s.Write(hb, 0, 8);
+                    try { s.Read(buf, 0, 8); log.Add("hb-acked"); } catch { }
+                    stop.WaitOne(3000);
+                }
+                l1.Stop();
+            }) { IsBackground = true };
+            th.Start();
+            Thread.Sleep(100);
+            var w = new WakeSettings { RegistKey = "3132333435363738", RpKey = "1395c8cc7eca16fe982eb22e527ba3da" };
+            // Point host at loopback; SessionInit/CtrlConnect resolve host string.
+            var r = RpSession.SignIn("127.0.0.1", w, x => log.Add(x), () => false);
+            stop.Set();
+            Check("session flow: signed in", r.Ok, r.Detail + " | " + string.Join(";", log));
+            Check("session flow: saw init and ctrl", log.Contains("init") && log.Contains("ctrl"), string.Join(",", log));
+            RpSession.PortOverride = 0;
         }
 
         static void FakeDdp()

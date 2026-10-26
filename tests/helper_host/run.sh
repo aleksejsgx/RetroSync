@@ -57,3 +57,49 @@ r=subprocess.run(["/tmp/rest-host"],stderr=subprocess.PIPE,text=True,timeout=5,e
 check("rest(C): standby failure reported", r.returncode==1 and "refused" in r.stderr, r.stderr.replace("\n"," / "))
 print("REST OK" if ok else "REST FAILED"); raise SystemExit(0 if ok else 1)
 PY2
+# keep-awake helper (fast timings: tick 1 s, accept 3 s, hard limit 6 s)
+cc -Wall -O1 -DTICK_SECONDS=1 -DACCEPT_SECONDS=3 -DHARD_TIMEOUT_SECONDS=6 -o /tmp/awake-host ../../payload/awake.c awake_stubs.c
+python3 - <<'PY3'
+import socket, subprocess, os, time, json
+ok=True
+def check(n,c,info=""):
+    global ok; print(("PASS  " if c else "FAIL  ")+n, info); ok &= bool(c)
+def conn():
+    for _ in range(50):
+        try:
+            s = socket.create_connection(("127.0.0.1", 9304), 1); s.settimeout(10); return s
+        except OSError: time.sleep(0.1)
+    raise Exception("no helper")
+def start(env=None):
+    return subprocess.Popen(["/tmp/awake-host"], stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=dict(os.environ, **(env or {})))
+# 1) hello, ticks while connected, STOP -> BYE, rc 0
+p=start(); s=conn(); f=s.makefile("rw")
+f.write("RETROSYNC-AWAKE 1\n"); f.flush(); hello=json.loads(f.readline())
+check("awake(C): hello answered with the calls found", hello.get("ok") is True and len(hello["calls"])==3 and hello["timeout"]==6, hello)
+time.sleep(2.2); f.write("PING\n"); f.flush(); pong=f.readline().strip()
+check("awake(C): keeps ticking while connected", pong.startswith("PONG ") and int(pong.split()[1])>=2, pong)
+f.write("STOP\n"); f.flush(); bye=f.readline().strip(); rc=p.wait(5); err=p.stderr.read()
+check("awake(C): STOP -> BYE and exit 0", bye=="BYE" and rc==0, (bye, rc))
+check("awake(C): all three calls made each tick", err.count("STUB: SignalUserInput")>=2 and err.count("STUB: ResetAutoPowerDownTimer")>=2 and err.count("STUB: PowerTick")>=2 and "NOTIFY: RetroSync: keeping" in err)
+# 2) closing the connection ends it
+p=start(); s=conn(); s.sendall(b"RETROSYNC-AWAKE 1\n"); s.recv(512); s.close()
+check("awake(C): exits when RetroSync closes the connection", p.wait(5)==0)
+# 3) nobody connects -> exits by itself (rc 1)
+t0=time.time(); p=start(); rc=p.wait(10)
+check("awake(C): exits when nobody connects", rc==1 and time.time()-t0<6, round(time.time()-t0,1))
+# 4) hard limit even while connected
+t0=time.time(); p=start(); s=conn(); f=s.makefile("rw"); f.write("RETROSYNC-AWAKE 1\n"); f.flush(); f.readline()
+last=f.readline().strip(); rc=p.wait(10)
+check("awake(C): hard time limit while connected", last=="TIMEOUT" and rc==0 and 5<=time.time()-t0<9, (last, round(time.time()-t0,1)))
+# 5) missing function skipped
+p=start({"STUB_MISSING":"sceSystemServicePowerTick"}); s=conn(); f=s.makefile("rw"); f.write("RETROSYNC-AWAKE 1\n"); f.flush(); h=json.loads(f.readline()); f.close(); s.close(); p.wait(5); err=p.stderr.read()
+check("awake(C): missing function skipped", h["calls"]==["sceShellCoreUtilSignalUserInput","sceShellCoreUtilResetAutoPowerDownTimer"] and "PowerTick" not in err, h["calls"])
+# 6) wrong hello refused
+p=start(); s=conn(); s.sendall(b"HELLO\n"); r=s.makefile().readline(); s.close()
+s=conn(); s.sendall(b"RETROSYNC-AWAKE 1\n"); r2=s.makefile().readline(); s.close(); p.wait(5)
+check("awake(C): wrong hello refused, right one still accepted", json.loads(r)=={"ok":False,"error":"hello"} and json.loads(r2)["ok"] is True)
+# 7) nothing available -> exits at once
+r=subprocess.run(["/tmp/awake-host"],stderr=subprocess.PIPE,stdout=subprocess.PIPE,text=True,timeout=5,env=dict(os.environ,STUB_NONE="1"))
+check("awake(C): no functions -> notice and exit 3", r.returncode==3 and "unavailable" in r.stderr)
+print("AWAKE OK" if ok else "AWAKE FAILED"); raise SystemExit(0 if ok else 1)
+PY3

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.3 — 2026-10
+
+### New
+- **Wake & sign in** (experimental): after a network wake, open a Remote Play control session (no video) with the stored RP-Key so the console signs the user in. Setting (default on when paired); graceful fallback + notice if it fails.
+- **Keep-awake helper** (`retrosync-awake.elf`): during sync/backup, tick the PS5 auto-rest APIs about every 15 s; exits on disconnect or after 15 min. Setting (default on).
+- **Single instance**: a second launch restores the existing window / tray and exits.
+- **Auto-save log**: Log page lines also go to a rotating file under the data directory (`logs/`, last 5 files).
+
+### Changed
+- First-sync preview reasons: "first sync, newer on PS5/PC" instead of "no history, …" (EN + IT).
+- Rest mode: stronger warning that it can be unstable on jailbroken consoles; still manual only.
+- Version bump to 2.2.3.
+
+
 ## 2.2.0 — 2026-10
 
 ### New

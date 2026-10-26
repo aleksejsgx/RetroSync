@@ -5,7 +5,7 @@ RetroSync - third-party notices
    Copyright (c) Daniel Leong
    Licence: ISC (as declared in package.json)
 
-   Used in: src/RemoteWake.cs (RpKeys: PS5_INIT_KEY and PS5_AERO_KEY from
+   Used in: src/RemoteWake.cs (RpKeys: PS5_INIT_KEY, PS5_AERO_KEY, AUTH_NONCE_KEYS (PS5) and AUTH_SEED_KEYS (PS5) from
    src/remoteplay/crypto/keys.ts) and as the model for the registration
    algorithm, reimplemented in C#. tests/playactor_ref.js reads keys.ts at
    test time and does not ship playactor code.

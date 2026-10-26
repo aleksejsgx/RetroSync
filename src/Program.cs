@@ -8,9 +8,9 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("RetroSync")]
 [assembly: System.Reflection.AssemblyProduct("RetroSync")]
-[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.2.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.3.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.2.3.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.2.3")]
 
 namespace RetroSync
 {
@@ -46,7 +46,7 @@ namespace RetroSync
 
     static class Program
     {
-        public const string Version = "2.2.0";
+        public const string Version = "2.2.3";
 
         [DllImport("kernel32.dll")]
         static extern bool AttachConsole(int pid);
@@ -70,7 +70,20 @@ namespace RetroSync
             if (li >= 0 && li + 1 < a.Count) Lang.Forced = a[li + 1].Trim().ToLowerInvariant() == "it" ? "it" : "en";
             int pi = a.IndexOf("--page");
             string page = pi >= 0 && pi + 1 < a.Count ? a[pi + 1] : null;
-            Application.Run(new MainWindow(page));
+            // Single instance (GUI only): a second launch restores the existing window / tray and exits.
+            bool created;
+            using (var mutex = new System.Threading.Mutex(true, "Local\\RetroSync-SingleInstance", out created))
+            {
+                if (!created && !Demo.On)
+                {
+                    try { using (var ev = System.Threading.EventWaitHandle.OpenExisting("Local\\RetroSync-ShowWindow")) ev.Set(); } catch { }
+                    return 0;
+                }
+                MainWindow.ShowSignal = Demo.On ? null : new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\RetroSync-ShowWindow");
+                Application.Run(new MainWindow(page));
+                if (MainWindow.ShowSignal != null) { MainWindow.ShowSignal.Close(); MainWindow.ShowSignal = null; }
+                if (created) try { mutex.ReleaseMutex(); } catch { }
+            }
             return 0;
         }
     }

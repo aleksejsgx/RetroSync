@@ -25,7 +25,7 @@ namespace RetroSync
         Toggle dolGc, dolWii, dolInSave, autoStart, toTray;
         DarkTextField cred, waitS, settleS, pollS;
         Segmented after;
-        Toggle useDdp;
+        Toggle useDdp, signInAfterWake, keepAwake;
         Label wakeResult, connResult;
         Segmented langSeg;
         DarkButton pairBtn, restBtn, probeBtn, testWakeBtn, connBtn;
@@ -150,6 +150,14 @@ namespace RetroSync
             waitS = Row(c, ref y, "Max FTP wait (s)", "180", false, 100);
             settleS = Row(c, ref y, "Wait after FTP (s)", "8", false, 100);
             useDdp = Ui.Add(c, new Toggle("Read PS5 status over the network (rest / awake / firmware)", true), 240, y + 2); y += 36;
+            signInAfterWake = Ui.Add(c, new Toggle(Lang.T("After wake: sign in (Remote Play session, no video) — experimental",
+                "Dopo l'accensione: accedi (sessione Remote Play, senza video) — sperimentale"), true), 240, y + 2); y += 34;
+            keepAwake = Ui.Add(c, new Toggle(Lang.T("During sync/backup: keep the PS5 awake (helper on port 9021)",
+                "Durante sync/backup: tieni il PS5 sveglio (helper sulla porta 9021)"), true), 240, y + 2); y += 34;
+            Ui.Label(c, Lang.T("If sign-in fails (passcode, unsupported firmware, …): the PS5 will return to rest about 5 minutes after a network wake if nobody signs in.",
+                "Se l'accesso non riesce (passcode, firmware non supportato, …): il PS5 torna a riposo circa 5 minuti dopo un risveglio di rete se nessuno accede."),
+                Theme.F12, Theme.Muted, 240, y, 620, 36).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            y += 40;
             pollS = Row(c, ref y, "Status check every (s)", "20 (0 = never)", false, 100);
             probeBtn = Ui.Add(c, new DarkButton(Lang.T("Check status"), BtnKind.Normal, Ico.Search, true), 240, y);
             probeBtn.Click += (s, e) => Probe();
@@ -224,7 +232,9 @@ namespace RetroSync
             cred.Text = !string.IsNullOrEmpty(s.Wake.Credential) ? s.Wake.Credential : s.Wake.RegistKey;
             after.SelectedIndex = s.Wake.AfterWake == "saves" ? 0 : s.Wake.AfterWake == "config" ? 1 : s.Wake.AfterWake == "none" ? 3 : 2;
             waitS.Text = s.Wake.WaitSeconds.ToString(); settleS.Text = s.Wake.SettleSeconds.ToString();
-            useDdp.SetSilently(s.Wake.UseDiscovery); pollS.Text = s.Ui.StatusPollSeconds.ToString();
+            useDdp.SetSilently(s.Wake.UseDiscovery);
+            signInAfterWake.SetSilently(s.Wake.SignInAfterWake); keepAwake.SetSilently(s.Wake.KeepAwakeDuringJobs);
+            pollS.Text = s.Ui.StatusPollSeconds.ToString();
             var d = s.Dolphin ?? new DolphinSettings();
             dolPc.Text = d.PcUserDir; dolPs5.Text = d.Ps5UserDir;
             dolGc.SetSilently(d.SyncGc); dolWii.SetSilently(d.SyncWii); dolInSave.SetSilently(d.IncludeInSyncSave);
@@ -258,7 +268,9 @@ namespace RetroSync
             s.MirrorRemoteRoot = "/" + mirRemote.Text.Trim().Replace('\\', '/').Trim('/');
             s.Ui.EmulatorBackupKeep = ek;
             s.Wake.AfterWake = after.SelectedIndex == 0 ? "saves" : after.SelectedIndex == 1 ? "config" : after.SelectedIndex == 3 ? "none" : "all";
-            s.Wake.WaitSeconds = ws; s.Wake.SettleSeconds = ss; s.Wake.UseDiscovery = useDdp.Checked; s.Ui.StatusPollSeconds = ps;
+            s.Wake.WaitSeconds = ws; s.Wake.SettleSeconds = ss; s.Wake.UseDiscovery = useDdp.Checked;
+            s.Wake.SignInAfterWake = signInAfterWake.Checked; s.Wake.KeepAwakeDuringJobs = keepAwake.Checked;
+            s.Ui.StatusPollSeconds = ps;
             if (s.Dolphin == null) s.Dolphin = new DolphinSettings();
             s.Dolphin.PcUserDir = dolPc.Text.Trim().TrimEnd('\\');
             s.Dolphin.Ps5UserDir = "/" + dolPs5.Text.Trim().Replace('\\', '/').Trim('/');

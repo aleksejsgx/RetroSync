@@ -244,7 +244,7 @@ namespace RetroSync
             if (planDry)
                 banner.Set(BannerKind.Warn, "Preview (dry-run on)", n + " items to review \u00B7 " + sel + " selected" + (cf > 0 ? " \u00B7 " + cf + (cf == 1 ? " conflict" : " conflicts") + " to check" : "") + ". No files will be written.");
             else if (cf > 0)
-                banner.Set(BannerKind.Warn, cf + (cf == 1 ? " conflict" : " conflicts"), "changed on both sides or no history: newer side preselected, check highlighted rows. " + sel + " selected.");
+                banner.Set(BannerKind.Warn, cf + (cf == 1 ? " conflict" : " conflicts"), "changed on both sides or first sync: newer side preselected, check highlighted rows. " + sel + " selected.");
             else
                 banner.Set(BannerKind.Info, "Preview ready", n + " items to review \u00B7 " + sel + " selected. Nothing is written until you press Apply; every overwritten file is backed up first.");
             W.SetNavCount("retroarch", sel);

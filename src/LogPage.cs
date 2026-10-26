@@ -31,7 +31,7 @@ namespace RetroSync
             w.LogAdded += line => { box.AppendText(line + "\r\n"); };
         }
 
-        public override string Subtitle { get { return "Everything RetroSync does, in order (including PS2 memory card lines, marked [PS2])"; } }
+        public override string Subtitle { get { return Lang.T("Everything RetroSync does, in order — also saved under " + FileLog.Dir + " (last " + FileLog.Keep + " files)", "Tutto ciò che fa RetroSync, in ordine — anche salvato in " + FileLog.Dir + " (ultimi " + FileLog.Keep + " file)"); } }
 
         public override void Entered()
         {
