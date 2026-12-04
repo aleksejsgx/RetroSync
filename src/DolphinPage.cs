@@ -29,7 +29,7 @@ namespace RetroSync
             banner = new Banner();
             banner.Set(BannerKind.Neutral, "Dolphin \u21C4 Porpoise", "Press Analyze to compare GameCube GCI saves" + (S.Dolphin.SyncWii ? " and Wii title data" : "") + ". Nothing is written until you press Apply.");
             lv = new ListView { View = View.Details, CheckBoxes = true, FullRowSelect = true, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.F125, HideSelection = false };
-            lv.Columns.Add("Save", 430); lv.Columns.Add("Action", 110); lv.Columns.Add("Reason", 300); lv.Columns.Add("PC", 140); lv.Columns.Add("PS5", 140);
+            lv.Columns.Add(Lang.T("Save"), 430); lv.Columns.Add(Lang.T("Action"), 110); lv.Columns.Add(Lang.T("Reason"), 300); lv.Columns.Add(Lang.T("PC"), 140); lv.Columns.Add(Lang.T("PS5"), 140);
             lv.ItemChecked += (s, e) => { var it = e.Item.Tag as DolphinItem; if (it != null) { it.Selected = e.Item.Checked && it.Direction != Dir.None; } UpdateButtons(); };
             lv.HandleCreated += (s, e) => Theme.DarkScrollbars(lv);
             Controls.Add(analyze); Controls.Add(apply); Controls.Add(openPc); Controls.Add(banner); Controls.Add(lv);
@@ -107,7 +107,7 @@ namespace RetroSync
                 if (it.Identical && S.Ui.HideIdentical) continue;
                 var li = new ListViewItem(it.Display) { Tag = it };
                 li.SubItems.Add(it.Direction == Dir.ToPs5 ? "PC \u2192 PS5" : it.Direction == Dir.ToPc ? "PS5 \u2192 PC" : it.Identical ? "identical" : "\u2014");
-                li.SubItems.Add(it.Reason);
+                li.SubItems.Add(Lang.T(it.Reason));
                 li.SubItems.Add(it.PcExists ? (it.PcMtime.HasValue ? it.PcMtime.Value.ToLocalTime().ToString("dd/MM/yy HH:mm") : "") + " \u00B7 " + Util.Size(it.PcSize) : "\u2014");
                 li.SubItems.Add(it.Ps5Exists ? (it.Ps5Mtime.HasValue ? it.Ps5Mtime.Value.ToLocalTime().ToString("dd/MM/yy HH:mm") : "") + " \u00B7 " + Util.Size(it.Ps5Size) : "\u2014");
                 li.ForeColor = it.Conflict ? Theme.Warn : it.Identical ? Theme.Muted : Theme.Text;

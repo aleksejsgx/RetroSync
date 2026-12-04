@@ -16,6 +16,10 @@ namespace RetroSync
         public string CardName = "my memory card.ps2";
         public int SkewMin = 2;
         public string MymcPath = "";
+        // New in 2.6: emulator settings / saves backup (Backup page). Empty = not backed up.
+        public string PcEmuDir = "";        // PCSX2 data folder on the PC (inis, memcards, sstates, gamesettings, cheats)
+        public string Ps5EmuDir = "";       // PS5SX2 data folder on the PS5 (FTP)
+        public List<string> EmuBackupExcludes = new List<string> { "cache/**", "logs/**", "covers/**", "textures/**", "shaders/**", "videos/**", "snaps/**", "*.log", "*.tmp" };
     }
 
     // One prefix mapping used to translate absolute paths (playlists) between PC and PS5.
@@ -78,10 +82,13 @@ namespace RetroSync
         public int StatusPollSeconds = 20;  // 0 = never poll the PS5 in the background
         public bool HideIdentical = true;
         public int EmulatorBackupKeep = 10; // versions kept per emulator folder backup
-        public string Language = "en";      // "en" | "it" — English is the default for new installs
+        public string Language = "en";      // "en" | "it" | "fr" | "es" — English is the default for new installs
         public bool StartWithWindows = false; // mirrored in HKCU\...\Run (New in 2.2)
         public bool MinimizeToTray = false;   // minimise / close button hides the window to the notification area
         public bool StartMinimized = true;    // when started with Windows, start hidden in the tray
+        public bool CheckForUpdates = true;   // New in 2.6: look for a newer GitHub release at start (at most once a day)
+        public string LastUpdateCheck = "";   // yyyy-MM-dd of the last automatic check
+        public string SkippedVersion = "";    // "skip this version"
     }
 
     public class AppSettings
@@ -171,6 +178,9 @@ namespace RetroSync
 
         public Ps2Settings Ps2 = new Ps2Settings();
         public DolphinSettings Dolphin = new DolphinSettings();
+        public EdenSettings Eden = new EdenSettings();
+        public X360Settings Xbox360 = new X360Settings();
+        public RecompSettings Recomp = new RecompSettings();
         public WakeSettings Wake = new WakeSettings();
         public UiSettings Ui = new UiSettings();
 
@@ -329,6 +339,22 @@ namespace RetroSync
             if (s.Dolphin.Excludes == null) s.Dolphin.Excludes = d.Dolphin.Excludes;
             if (string.IsNullOrEmpty(s.Dolphin.CardFolder)) s.Dolphin.CardFolder = d.Dolphin.CardFolder;
             if (s.Wake == null) s.Wake = new WakeSettings();
+            if (s.Eden == null) s.Eden = new EdenSettings();
+            if (s.Eden.Excludes == null) s.Eden.Excludes = d.Eden.Excludes;
+            if (s.Xbox360 == null) s.Xbox360 = new X360Settings();
+            if (s.Xbox360.Excludes == null) s.Xbox360.Excludes = d.Xbox360.Excludes;
+            if (s.Recomp == null) s.Recomp = new RecompSettings();
+            if (s.Recomp.Entries == null) s.Recomp.Entries = new List<RecompEntry>();
+            foreach (var r in s.Recomp.Entries)
+            {
+                if (string.IsNullOrEmpty(r.Id)) r.Id = Guid.NewGuid().ToString("N").Substring(0, 12);
+                if (r.Includes == null) r.Includes = new List<string>();
+                if (r.Excludes == null) r.Excludes = new List<string>();
+                if (r.ExtraBackupPaths == null) r.ExtraBackupPaths = new List<string>();
+                if (r.SlotLabels == null) r.SlotLabels = new Dictionary<string, string>();
+                if (r.Name == null) r.Name = ""; if (r.Ps5Path == null) r.Ps5Path = ""; if (r.PcPath == null) r.PcPath = ""; if (r.IconFile == null) r.IconFile = "";
+            }
+            if (s.Ps2.EmuBackupExcludes == null) s.Ps2.EmuBackupExcludes = d.Ps2.EmuBackupExcludes;
             if (s.Ui == null) s.Ui = new UiSettings();
             if (s.MainConfigFilter == null) s.MainConfigFilter = d.MainConfigFilter;
             if (s.MainConfigFilter.PlatformKeys == null) s.MainConfigFilter.PlatformKeys = d.MainConfigFilter.PlatformKeys;

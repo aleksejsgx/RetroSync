@@ -8,9 +8,9 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("RetroSync")]
 [assembly: System.Reflection.AssemblyProduct("RetroSync")]
-[assembly: System.Reflection.AssemblyVersion("2.2.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.2.3.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.2.3")]
+[assembly: System.Reflection.AssemblyVersion("2.6.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.6.1.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.6.1")]
 
 namespace RetroSync
 {
@@ -46,7 +46,14 @@ namespace RetroSync
 
     static class Program
     {
-        public const string Version = "2.2.3";
+        public const string Version = "2.6.1";
+        // GitHub Sponsors button: prepared, switched off until the Sponsors profile is approved.
+        public const bool SponsorsEnabled = false;
+        public const string SponsorsUrl = "https://github.com/sponsors/aleksejsgx";
+        public static bool RestartRequested;   // set by MainWindow.RestartApp (e.g. after a language change)
+
+        [DllImport("user32.dll")]
+        static extern bool AllowSetForegroundWindow(int pid);
 
         [DllImport("kernel32.dll")]
         static extern bool AttachConsole(int pid);
@@ -67,7 +74,7 @@ namespace RetroSync
             Demo.On = a.Contains("--demo");
             MainWindow.StartHidden = (a.Contains("--minimized") || a.Contains("--tray")) && !Demo.On;
             int li = a.IndexOf("--lang");
-            if (li >= 0 && li + 1 < a.Count) Lang.Forced = a[li + 1].Trim().ToLowerInvariant() == "it" ? "it" : "en";
+            if (li >= 0 && li + 1 < a.Count) Lang.Forced = Lang.Normalize(a[li + 1]);
             int pi = a.IndexOf("--page");
             string page = pi >= 0 && pi + 1 < a.Count ? a[pi + 1] : null;
             // Single instance (GUI only): a second launch restores the existing window / tray and exits.
@@ -76,6 +83,8 @@ namespace RetroSync
             {
                 if (!created && !Demo.On)
                 {
+                    // let the running instance take the foreground, then ask it to show its window (also when it sits in the tray)
+                    try { AllowSetForegroundWindow(-1); } catch { }
                     try { using (var ev = System.Threading.EventWaitHandle.OpenExisting("Local\\RetroSync-ShowWindow")) ev.Set(); } catch { }
                     return 0;
                 }
@@ -83,6 +92,15 @@ namespace RetroSync
                 Application.Run(new MainWindow(page));
                 if (MainWindow.ShowSignal != null) { MainWindow.ShowSignal.Close(); MainWindow.ShowSignal = null; }
                 if (created) try { mutex.ReleaseMutex(); } catch { }
+            }
+            if (RestartRequested)
+            {
+                try
+                {
+                    var keep = args.Where(x => !x.Equals("--minimized", StringComparison.OrdinalIgnoreCase) && !x.Equals("--tray", StringComparison.OrdinalIgnoreCase)).Select(x => "\"" + x + "\"");
+                    System.Diagnostics.Process.Start(Application.ExecutablePath, string.Join(" ", keep));
+                }
+                catch { }
             }
             return 0;
         }

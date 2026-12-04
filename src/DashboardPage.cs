@@ -254,7 +254,7 @@ namespace RetroSync
             foreach (var it in W.RetroArch.LastIssues)
             {
                 var k = RetroArchPage.KindOf(it);
-                rows.Add(new KeyValuePair<Theme.BadgeKind, string>(k, (it.Display ?? "").Split('/').Last() + " \u00B7 " + it.Reason));
+                rows.Add(new KeyValuePair<Theme.BadgeKind, string>(k, (it.Display ?? "").Split('/').Last() + " \u00B7 " + Lang.T(it.Reason)));
             }
             if (!S.Wake.IsConfigured() && st.Power != Ps5Power.RestMode) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Info, "Remote power-on not configured (Settings)"));
             if (S.Dolphin == null || string.IsNullOrEmpty(S.Dolphin.PcUserDir)) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Info, "Dolphin \u21C4 Porpoise: set the Dolphin User folder in Settings"));

@@ -1,190 +1,162 @@
-// UI language: English default; Italian via Settings or --lang it
+// UI language: English (default), Italiano, Français, Español.
+// Chosen in Settings > Advanced (saved as Ui.Language) or forced with --lang en|it|fr|es.
+// Translations live in lang.tsv (embedded resource): one line per English source string,
+// columns: en <TAB> it <TAB> fr <TAB> es ("\n" = new line, "\t" = tab). Missing cells fall back to English.
+// Controls (buttons, labels, cards, banners, dialogs, nav) pass their text through Lang.T, so any
+// English string that appears in lang.tsv is translated automatically.
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
 
 namespace RetroSync
 {
     static class Lang
     {
+        public static readonly string[] Codes = { "en", "it", "fr", "es" };
+        public static readonly string[] Names = { "English", "Italiano", "Fran\u00E7ais", "Espa\u00F1ol" };
+
         public static string Code = "en";
         public static string Forced;   // set by --lang; wins over settings
 
+        public static string Normalize(string c)
+        {
+            c = (c ?? "").Trim().ToLowerInvariant();
+            if (c.StartsWith("it")) return "it";
+            if (c.StartsWith("fr")) return "fr";
+            if (c.StartsWith("es") || c.StartsWith("sp")) return "es";
+            return "en";
+        }
+
+        public static int IndexOf(string code) { code = Normalize(code); return Math.Max(0, Array.IndexOf(Codes, code)); }
+
         public static void Apply(AppSettings s)
         {
-            if (!string.IsNullOrEmpty(Forced)) { Code = Forced == "it" ? "it" : "en"; return; }
-            var c = (s != null && s.Ui != null && s.Ui.Language != null) ? s.Ui.Language.Trim().ToLowerInvariant() : "en";
-            Code = (c == "it" || c == "ita" || c == "italian") ? "it" : "en";
+            if (!string.IsNullOrEmpty(Forced)) { Code = Normalize(Forced); return; }
+            Code = Normalize(s != null && s.Ui != null ? s.Ui.Language : "en");
         }
 
         public static bool IsIt { get { return Code == "it"; } }
+        public static bool IsEn { get { return Code == "en"; } }
 
+        // Translate an English UI string. Unknown strings (and strings already translated) are returned unchanged.
         public static string T(string en)
         {
-            string it;
-            if (IsIt && Map.TryGetValue(en, out it)) return it;
+            if (en == null || IsEn) return en;
+            string v;
+            var m = Table(Code);
+            if (m != null && m.TryGetValue(en, out v) && v.Length > 0) return v;
+            // tolerate trailing ellipsis / colon variants
             return en;
         }
 
-        public static string T(string en, string it) { return IsIt ? it : en; }
-
-        static readonly Dictionary<string, string> Map = Build();
-
-        static Dictionary<string, string> Build()
+        // Older call sites carry the Italian text inline. Italian uses it directly; French / Spanish
+        // look the English text up in lang.tsv.
+        public static string T(string en, string it)
         {
-            var m = new Dictionary<string, string>();
-            Action<string, string> a = (en, it) => { if (!m.ContainsKey(en)) m[en] = it; };
-            // Nav / chrome
-            a("Dashboard", "Dashboard");
-            a("Settings", "Impostazioni");
-            a("Backup", "Backup");
-            a("Log", "Log");
-            a("soon", "in arrivo");
-            a("Dry-run", "Dry-run");
-            a("Cancel", "Annulla");
-            a("Save", "Salva");
-            a("Continue", "Continua");
-            a("Close", "Chiudi");
-            a("Create", "Crea");
-            a("Demo", "Demo");
-            a("Open Log", "Apri Log");
-            a("PC ready", "PC pronto");
-            a("PS5 online", "PS5 online");
-            a("FTP up", "FTP attivo");
-            a("Latency ", "Latenza ");
-            // Dashboard
-            a("Overview of PC, PS5 and recent syncs", "Panoramica di PC, PS5 e ultime sincronizzazioni");
-            a("Quick actions", "Azioni rapide");
-            a("Every action shows a preview first — nothing is written without confirmation", "Ogni azione mostra prima l'anteprima — niente viene scritto senza conferma");
-            a("Recent activity", "Attività recente");
-            a("Needs attention", "Da controllare");
-            a("Sync saves", "Sync salvataggi");
-            a("Sync RetroArch", "Sync RetroArch");
-            a("PS2 memory card", "Memory card PS2");
-            a("PS5 backup", "Backup PS5");
-            a("Sync all…", "Sync tutto…");
-            a("Preview only", "Solo anteprima");
-            a("Wake PS5", "Accendi PS5");
-            a("Wake and sync", "Accendi e sincronizza");
-            a("Rest mode", "Metti a riposo");
-            a("Don't show again", "Non mostrare pi\u00F9");
-            a("Show rest mode notice", "Mostra l'avviso della modalit\u00E0 riposo");
-            a("Saves and states", "Salvataggi e stati");
-            a("Full mirror, read-only", "Mirror completo, sola lettura");
-            a("Free space", "Spazio libero");
-            a("Wake", "Accensione");
-            a("configured", "configurata");
-            a("not configured", "non configurata");
-            a("Ready", "Pronto");
-            a("Online", "Online");
-            a("In rest", "In riposo");
-            a("FTP down", "FTP spento");
-            a("Offline", "Offline");
-            a("Last sync", "Ultima sincronizzazione");
-            a("never", "mai");
-            a("No sync recorded yet.", "Nessuna sincronizzazione registrata finora.");
-            a("Errors", "Errori");
-            a("Type", "Tipo");
-            a("Transferred", "Trasferiti");
-            a("Direction", "Direzione");
-            a("No activity yet.", "Ancora nessuna attività.");
-            a("Done", "Completato");
-            a("Error", "Errore");
-            a("Info", "Info");
-            a("Conflict", "Conflitto");
-            a("Merge", "Unisci");
-            a("Rest", "Riposo");
-            a("Just now", "adesso");
-            a("just now", "adesso");
-            // Settings / wake
-            a("Remote power-on", "Accensione remota");
-            a("PS5 Remote Play · UDP 9302 / 9295", "Riproduzione remota PS5 · UDP 9302 / 9295");
-            a("Pair once (recommended)", "Associa una volta (consigliato)");
-            a("Pair PS5", "Associa PS5");
-            a("Or enter a wake credential", "Oppure inserisci il codice di accensione");
-            a("Credential (user-credential)", "Codice (user-credential)");
-            a("Behaviour", "Comportamento");
-            a("After wake", "Dopo l'accensione");
-            a("Sync all", "Sync tutto");
-            a("Wake only", "Solo accendi");
-            a("Max FTP wait (s)", "Attesa massima FTP (s)");
-            a("Wait after FTP (s)", "Attesa dopo l'FTP (s)");
-            a("Status check every (s)", "Controllo stato ogni (s)");
-            a("Check status", "Verifica stato");
-            a("Test wake", "Prova accensione");
-            a("Discard changes", "Annulla modifiche");
-            a("Advanced", "Avanzate");
-            a("Language / Lingua", "Language / Lingua");
-            a("Connection", "Connessione");
-            a("Test connection", "Prova connessione");
-            a("PS5 IP address", "Indirizzo IP PS5");
-            a("FTP port", "Porta FTP");
-            a("FTP user", "Utente FTP");
-            a("FTP password", "Password FTP");
-            a("FTP timeout (s)", "Timeout FTP (s)");
-            a("RetroArch folder on PC", "Cartella RetroArch sul PC");
-            a("RetroArch folder on PS5 (FTP)", "Cartella RetroArch PS5 (FTP)");
-            a("PS5 app folder (FTP)", "Cartella app PS5 (FTP)");
-            a("Memory card folder on PC", "Cartella card sul PC");
-            a("Memory card folder on PS5", "Cartella card sul PS5");
-            a("Card name", "Nome della card");
-            a("Path to mymc.exe", "Percorso di mymc.exe");
-            a("Backup folder", "Cartella backup");
-            a("Backups to keep", "Backup da conservare");
-            a("PS5 mirror: PC folder", "Mirror PS5: cartella PC");
-            a("PS5 mirror: PS5 folder", "Mirror PS5: cartella PS5");
-            a("Versions per emulator", "Versioni per emulatore");
-            a("In rest mode", "In modalità riposo");
-            a("Awake", "Acceso");
-            a("Configured", "Configurata");
-            a("Not configured · pair the PS5 once to wake it from rest mode",
-              "Non configurata · associa il PS5 una volta per poterlo accendere dalla modalità riposo");
-            a("Put the PS5 into rest mode?", "Mettere il PS5 a riposo?");
-            a("Read PS5 status over the network (rest / awake / firmware)",
-              "Leggi lo stato del PS5 via rete (riposo / acceso / firmware)");
-            // Backup page
-            a("Start PS5 backup", "Avvia backup PS5");
-            a("Open folder", "Apri cartella");
-            a("Open backup folder", "Apri cartella backup");
-            a("Every day", "Ogni giorno");
-            a("Every Sunday", "Ogni domenica");
-            a("Copy command", "Copia comando");
-            a("Create Windows task…", "Crea attività in Windows…");
-            a("Run now", "Esegui ora");
-            a("Unavailable", "Non disponibile");
-            a("Wake the PS5 first (--wake)", "Accendi prima il PS5 (--wake)");
-            a("Backups of the PS5 and emulators on the PC — nothing is ever written to the PS5",
-              "Copie di sicurezza della PS5 e degli emulatori sul PC — sul PS5 non viene mai scritto nulla");
-            a("Per-emulator backup", "Backup per emulatore");
-            a("Never run", "Mai eseguito");
-            a("Scheduling", "Pianificazione");
-            a("Task created.", "Attività creata.");
-            // Common actions / messages
-            a("Preview", "Anteprima");
-            a("Analysis", "Analisi");
-            a("Sync", "Sincronizza");
-            a("Syncing…", "Sincronizzazione in corso…");
-            a("ERROR: ", "ERRORE: ");
-            a("Pairing failed", "Associazione non riuscita");
-            a("Pairing rejected", "Associazione rifiutata");
-            a("Wrong or expired PIN", "PIN errato o scaduto");
-            a("Open Settings", "Apri Impostazioni");
-            a("Remote power-on not configured", "Accensione remota non configurata");
-            a("Demo mode does not send anything.", "In modalità demo non viene inviato nulla.");
-            a("Demo mode does not copy anything.", "In modalità demo non viene copiato nulla.");
-            a("Demo mode does not write anything.", "In modalità demo non viene scritto nulla.");
+            if (Code == "it") { string v; var m = Table("it"); return (it != null && it.Length > 0) ? it : (m != null && m.TryGetValue(en, out v) && v.Length > 0 ? v : en); }
+            return T(en);
+        }
 
-            a("first sync, newer on PC", "prima sync, più recente sul PC");
-            a("first sync, newer on PS5", "prima sync, più recente sul PS5");
-            a("Wake & sign in", "Sveglia e accedi");
-            a("After wake: sign in (Remote Play session, no video) â experimental",
-              "Dopo l'accensione: accedi (sessione Remote Play, senza video) â sperimentale");
-            a("During sync/backup: keep the PS5 awake (helper on port 9021)",
-              "Durante sync/backup: tieni il PS5 sveglio (helper sulla porta 9021)");
-            a("The PS5 will return to rest about 5 minutes after a network wake if nobody signs in.",
-              "Il PS5 torna a riposo circa 5 minuti dopo un risveglio di rete se nessuno accede.");
-            a("Only one instance of RetroSync can run at a time now.",
-              "Ora può essere in esecuzione una sola istanza di RetroSync.");
-            return m;
+        // string.Format on the translated pattern, e.g. Lang.F("{0} save(s) to sync", n)
+        public static string F(string en, params object[] args)
+        {
+            try { return string.Format(T(en), args); } catch (FormatException) { return string.Format(en, args); }
+        }
+
+        // ------------------------------------------------------------------ tables
+        static Dictionary<string, Dictionary<string, string>> tables;
+        static readonly object gate = new object();
+
+        static Dictionary<string, string> Table(string code)
+        {
+            lock (gate)
+            {
+                if (tables == null) tables = Load();
+                Dictionary<string, string> m;
+                return tables.TryGetValue(code, out m) ? m : null;
+            }
+        }
+
+        public static int Count(string code) { var m = Table(code); return m == null ? 0 : m.Count; }
+
+        static string Unescape(string s) { return s.Replace("\\n", "\n").Replace("\\t", "\t"); }
+
+        static Dictionary<string, Dictionary<string, string>> Load()
+        {
+            var res = new Dictionary<string, Dictionary<string, string>>();
+            foreach (var c in Codes) res[c] = new Dictionary<string, string>(StringComparer.Ordinal);
+            string text = null;
+            try
+            {
+                // a lang.tsv next to the exe wins (lets translators test without rebuilding)
+                string side = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "lang.tsv");
+                if (File.Exists(side)) text = File.ReadAllText(side, Encoding.UTF8);
+                else
+                {
+                    using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("lang.tsv"))
+                        if (st != null) using (var r = new StreamReader(st, Encoding.UTF8)) text = r.ReadToEnd();
+                }
+            }
+            catch { }
+            if (text == null) return res;
+            LoadInto(res, text);
+            return res;
+        }
+
+        public static void LoadInto(Dictionary<string, Dictionary<string, string>> res, string text)
+        {
+            foreach (var raw in text.Split('\n'))
+            {
+                var line = raw.TrimEnd('\r');
+                if (line.Length == 0 || line[0] == '#') continue;
+                var p = line.Split('\t');
+                if (p.Length < 2) continue;
+                string en = Unescape(p[0]);
+                for (int i = 1; i < p.Length && i < Codes.Length; i++)
+                {
+                    if (p[i].Length == 0) continue;
+                    var m = res[Codes[i]];
+                    if (!m.ContainsKey(en)) m[en] = Unescape(p[i]);
+                }
+            }
+        }
+
+        // For tests: load a table from text instead of the resource.
+        public static void LoadForTests(string text)
+        {
+            lock (gate)
+            {
+                tables = new Dictionary<string, Dictionary<string, string>>();
+                foreach (var c in Codes) tables[c] = new Dictionary<string, string>(StringComparer.Ordinal);
+                LoadInto(tables, text);
+            }
+        }
+    }
+
+    // Wording shared by every sync engine, so the preview reasons read the same everywhere.
+    static class Reasons
+    {
+        public const string Identical = "identical";
+        public const string OnlyPc = "only on the PC: will be copied to the PS5";
+        public const string OnlyPs5 = "only on the PS5: will be copied to the PC";
+        public const string DeletedOnPs5 = "deleted on the PS5 since the last sync (not copied again)";
+        public const string DeletedOnPc = "deleted on the PC since the last sync (not copied again)";
+        public const string ChangedPc = "changed on the PC since the last sync";
+        public const string ChangedPs5 = "changed on the PS5 since the last sync";
+        public const string NeitherChanged = "different, but neither side changed since the last sync";
+        public const string FirstNewerPc = "first sync: the PC copy is newer";
+        public const string FirstNewerPs5 = "first sync: the PS5 copy is newer";
+        public const string FirstSameTime = "first sync: same date on both sides, choose the direction";
+        public const string BothNewerPc = "changed on both sides: the PC copy is newer";
+        public const string BothNewerPs5 = "changed on both sides: the PS5 copy is newer";
+        public const string BothSameTime = "changed on both sides at the same time: choose the direction";
+
+        public static string Conflict(bool firstSync, Dir newer)
+        {
+            if (firstSync) return newer == Dir.ToPs5 ? FirstNewerPc : newer == Dir.ToPc ? FirstNewerPs5 : FirstSameTime;
+            return newer == Dir.ToPs5 ? BothNewerPc : newer == Dir.ToPc ? BothNewerPs5 : BothSameTime;
         }
     }
 }

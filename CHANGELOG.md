@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.6.1 — 2026-12
+
+### New
+- **In-app update check**: compare the running version with the latest GitHub release; automatic check about once a day, manual button, skip-this-version, toggle under Settings.
+- **PS2 emulator settings and saves backup**: dated copies of the PCSX2 (PC) and PS5SX2 (PS5) data folders from the Backup page (settings, memory cards, per-game settings, cheats).
+- **Switch · Eden ⇄ ProsperoEden** (beta): user saves per title, configurable 32-character profile mapping; preview before apply.
+- **Xbox 360 · Xenia ⇄ PS5X360** (beta): save slot and header always copied together; profile data (`.gpd`) backup-only; optional destination profile rewrite in copied headers.
+- **Recomp / homebrew mode** (beta): per-game entries with custom name and icon, PS5 path (`/mnt/usb0` or `/data`), optional PC path, include/exclude filters, renamable slot labels stored by RetroSync, dated zip backups per slot or per game (optional extras), optional per-entry sync (default: backup only). No emulated↔recomp conversion.
+- **PlayStation 3** is listed as Coming soon (not available).
+
+### Changed
+- Sync preview reasons use the same wording on every engine.
+- Single-instance mutex also restores a window that is only in the tray; language-change restart waits until the mutex is released.
+- UI language: Italian, French and Spanish; the chosen language is saved and loaded (this was broken).
+- Version bump to 2.6.1.
+
+### Fixed
+- Settings never loaded or saved `Ui.Language`.
+- Mojibake in some Italian strings (wrong dash / ellipsis characters).
+- Italian literals left in the English UI are now English keys translated through `lang.tsv`.
+
+
 ## 2.2.3 — 2026-10
 
 ### New

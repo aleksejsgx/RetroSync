@@ -744,30 +744,30 @@ namespace RetroSync
             if (useMymc)
             {
                 p.Action = Act.Merge; p.Title = "Per-save sync";
-                p.Reason = pcNew.Count + " to the PS5, " + psNew.Count + " to the PC" + (amb > 0 ? ", " + amb + " to decide" : "") + ". Double-click a save to change direction.";
+                p.Reason = Lang.F("{0} to the PS5, {1} to the PC", pcNew.Count, psNew.Count) + (amb > 0 ? ", " + Lang.F("{0} to decide", amb) : "") + ". " + Lang.T("Double-click a save to change direction.");
                 return;
             }
 
             if (amb > 0)
             {
                 p.Action = Act.Ask; p.Title = "Save diversi, stessa data";
-                p.Reason = "Alcuni save hanno contenuto diverso ma data uguale: scegli quale card tenere.";
+                p.Reason = "Some saves differ but have the same date: choose which card to keep.";
                 p.Detail = "Newer PC saves: " + (pcNew.Count > 0 ? Names(pcNew) : "none") + "\nNewer PS5 saves: " + (psNew.Count > 0 ? Names(psNew) : "none") + "\nSave ambigui: " + amb;
             }
             else if (psNew.Count == 0)
             {
                 p.Action = Act.Upload; p.Title = "PC \u2192 PS5";
-                p.Reason = pcNew.Count + " newer or newer saves on the PC (" + Names(pcNew) + "). No newer ones on the PS5.";
+                p.Reason = Lang.F("{0} newer save(s) on the PC ({1}). Nothing newer on the PS5.", pcNew.Count, Names(pcNew));
             }
             else if (pcNew.Count == 0)
             {
                 p.Action = Act.Download; p.Title = "PS5 \u2192 PC";
-                p.Reason = psNew.Count + " newer or newer saves on the PS5 (" + Names(psNew) + "). No newer ones on the PC.";
+                p.Reason = Lang.F("{0} newer save(s) on the PS5 ({1}). Nothing newer on the PC.", psNew.Count, Names(psNew));
             }
             else
             {
                 p.Action = Act.Ask; p.Title = "Entrambe hanno save nuovi";
-                p.Reason = "On the PC: " + Names(pcNew) + ". On the PS5: " + Names(psNew) + ".";
+                p.Reason = Lang.T("On the PC:") + " " + Names(pcNew) + ". " + Lang.T("On the PS5:") + " " + Names(psNew) + ".";
                 p.Detail = "Newer saves on PC: " + Names(pcNew) + "\nNewer saves on PS5: " + Names(psNew) + "\n\nIf you keep one card, the newer saves on the other side remain only in the backup.";
             }
         }
@@ -833,7 +833,7 @@ namespace RetroSync
                 BackColor = Theme.Card, ForeColor = Theme.Text,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
-            lv.Columns.Add("Save", 125); lv.Columns.Add("Title", 170); lv.Columns.Add("KB", 45); lv.Columns.Add("PC", 100); lv.Columns.Add("PS5", 100); lv.Columns.Add("Result", 115); lv.Columns.Add("Action", 100);
+            lv.Columns.Add(Lang.T("Save"), 125); lv.Columns.Add(Lang.T("Title"), 170); lv.Columns.Add(Lang.T("KB"), 45); lv.Columns.Add(Lang.T("PC"), 100); lv.Columns.Add(Lang.T("PS5"), 100); lv.Columns.Add(Lang.T("Result"), 115); lv.Columns.Add(Lang.T("Action"), 100);
             lv.DoubleClick += (s, e) => { if (lv.SelectedItems.Count > 0) CycleDir((SaveItem)lv.SelectedItems[0].Tag); };
             Controls.Add(lv);
 
@@ -942,7 +942,7 @@ namespace RetroSync
 
         void SetBanner(string text, string sub, Color color)
         {
-            Ui(() => { banner.Text = text; banner.ForeColor = color; bannerSub.Text = sub; });
+            Ui(() => { banner.Text = Lang.T(text); banner.ForeColor = color; bannerSub.Text = Lang.T(sub); });
         }
 
         static string Fmt(DateTime? d) { return d.HasValue && d.Value.Year > 1980 ? d.Value.ToString("dd/MM/yyyy HH:mm") : "\u2014"; }

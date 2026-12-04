@@ -108,9 +108,9 @@ namespace RetroSync
             copyCmd.Location = new Point(16, sched.Height - 16 - copyCmd.Height);
             makeTask.Location = new Point(copyCmd.Right + 8, copyCmd.Top);
             int n = FolderBackup.Modules.Length;
-            emu.SetBounds(0, 262, w, 52 + n * 50);
+            emu.SetBounds(0, 262, w, 52 + n * 44);
             int y = 46;
-            foreach (var m in FolderBackup.Modules) { emuButtons[m.Id].Location = new Point(w - 16 - 120, y + 10); y += 50; }
+            foreach (var m in FolderBackup.Modules) { emuButtons[m.Id].Location = new Point(w - 16 - 120, y + 8); y += 44; }
             int hy = emu.Bottom + gap;
             history.SetBounds(0, hy, w, Math.Max(90, Height - hy));
             openBackup.Location = new Point(history.Width - 16 - openBackup.Width, 10);
@@ -168,8 +168,8 @@ namespace RetroSync
         {
             if (W.Busy || !m.Available) return;
             if (Demo.On) { DarkDialog.Info(FindForm(), "Demo", "Demo mode does not copy anything."); return; }
-            if (DarkDialog.Ask(FindForm(), "Backup " + m.Title, "Copy " + m.Note + " into a new dated folder:\n" + FolderBackup.ModuleRoot(S, m) +
-                "\n\nNothing is written to the PS5. Keeping the last " + S.Ui.EmulatorBackupKeep + " versions. Continue?", "Continue", "Cancel", m.Icon) != DialogResult.OK) return;
+            if (DarkDialog.Ask(FindForm(), Lang.T("Backup") + " " + Lang.T(m.Title), Lang.F("Copy {0} into a new dated folder:", Lang.T(m.Note)) + "\n" + FolderBackup.ModuleRoot(S, m) +
+                "\n\n" + Lang.F("Nothing is written to the PS5. Keeping the last {0} versions. Continue?", S.Ui.EmulatorBackupKeep), "Continue", "Cancel", m.Icon) != DialogResult.OK) return;
             W.SetBusy(true);
             runningEmu = m.Id; emu.Invalidate();
             W.Log("Backup " + m.Title + "\u2026");
@@ -278,19 +278,19 @@ namespace RetroSync
                 foreach (var m in FolderBackup.Modules)
                 {
                     g.DrawLine(p, 16, y, w - 16, y);
-                    Color tint = m.Id == "retroarch" ? Theme.Blue : m.Id == "ps2" ? Theme.Violet : Theme.Muted;
-                    Icons.Tile(g, m.Icon, new Rectangle(16, y + 9, 32, 32), m.Available ? tint : Theme.Dim);
-                    Theme.Text1(g, m.Title, Theme.S13, m.Available ? Theme.Text : Theme.Dim, new Rectangle(60, y + 7, 360, 20));
-                    Theme.Text1(g, m.Note, Theme.F12, m.Available ? Theme.Muted : Theme.Dim, new Rectangle(60, y + 26, 420, 18));
+                    Color tint = m.Id == "retroarch" ? Theme.Blue : m.Id == "ps2" || m.Id == "ps2emu" ? Theme.Violet : m.Id == "eden" ? Theme.Bad : m.Id == "xbox360" ? Theme.Ok : Theme.Muted;
+                    Icons.Tile(g, m.Icon, new Rectangle(16, y + 6, 32, 32), m.Available ? tint : Theme.Dim);
+                    Theme.Text1(g, Lang.T(m.Title), Theme.S13, m.Available ? Theme.Text : Theme.Dim, new Rectangle(60, y + 4, 460, 20));
+                    Theme.Text1(g, Lang.T(m.Note), Theme.F12, m.Available ? Theme.Muted : Theme.Dim, new Rectangle(60, y + 23, 560, 18));
                     string info; emuInfo.TryGetValue(m.Id, out info);
-                    if (runningEmu == m.Id) info = "Backup in corso\u2026";
+                    if (runningEmu == m.Id) info = Lang.T("Backup in progress\u2026");
                     if (!m.Available)
                     {
                         int bw = Theme.Badge(g, info ?? "soon", Theme.BadgeKind.Neutral, 0, 0, true);
                         Theme.Badge(g, info ?? "soon", Theme.BadgeKind.Neutral, w - 16 - 120 - 16 - bw, y + 25);
                     }
-                    else Theme.Text1(g, info ?? "", Theme.F125, Theme.TextSoft, new Rectangle(w - 16 - 120 - 16 - 300, y, 300, 50), TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-                    y += 50;
+                    else Theme.Text1(g, info ?? "", Theme.F125, Theme.TextSoft, new Rectangle(w - 16 - 120 - 16 - 300, y, 300, 44), TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    y += 44;
                 }
         }
 

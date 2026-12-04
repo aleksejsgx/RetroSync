@@ -21,7 +21,7 @@ namespace RetroSync
         public DarkButton(string text, BtnKind kind = BtnKind.Normal, Ico? icon = null, bool small = false)
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
-            Text = text; this.kind = kind; this.icon = icon; this.small = small;
+            Text = Lang.T(text); this.kind = kind; this.icon = icon; this.small = small;
             Height = small ? 28 : 32;
             Cursor = Cursors.Hand;
             BackColor = Theme.Content;
@@ -120,6 +120,7 @@ namespace RetroSync
 
         public void Set(string text, ChipKind k)
         {
+            text = Lang.T(text);
             Text = text; kind = k;
             Width = Theme.Measure(text, Font).Width + 40;
             Invalidate();
@@ -155,6 +156,7 @@ namespace RetroSync
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
             BackColor = Theme.Content; Font = Theme.F125; Height = 24; Cursor = Cursors.Hand;
+            label = Lang.T(label);
             Text = label; this.on = on;
             Width = 40 + (string.IsNullOrEmpty(label) ? 0 : 9 + Theme.Measure(label, Font).Width + 2);
         }
@@ -205,9 +207,9 @@ namespace RetroSync
             Theme.FillRound(g, FillColor ?? Theme.Card, r, Radius);
             Theme.DrawRound(g, BorderColor ?? Theme.Line, r, Radius);
             if (!string.IsNullOrEmpty(Title))
-                Theme.Text1(g, Title, Theme.S135, Theme.Text, new Rectangle(18, 14, Width - 36, 22));
+                Theme.Text1(g, Lang.T(Title), Theme.S135, Theme.Text, new Rectangle(18, 14, Width - 36, 22));
             if (!string.IsNullOrEmpty(Hint))
-                Theme.Text1(g, Hint, Theme.F12, Theme.Muted, new Rectangle(18, 14, Width - 36, 22), TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+                Theme.Text1(g, Lang.T(Hint), Theme.F12, Theme.Muted, new Rectangle(18, 14, Width - 36, 22), TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
             if (PaintExtra != null) PaintExtra(g);
         }
 
@@ -220,7 +222,7 @@ namespace RetroSync
         {
             var l = new Label
             {
-                Text = text, Font = f, ForeColor = c, Location = new Point(x, y), AutoSize = w == 0,
+                Text = Lang.T(text), Font = f, ForeColor = c, Location = new Point(x, y), AutoSize = w == 0,
                 BackColor = parent is CardPanel ? ((CardPanel)parent).FillColor ?? Theme.Card : parent.BackColor,
                 UseMnemonic = false, AutoEllipsis = w != 0
             };
@@ -262,7 +264,7 @@ namespace RetroSync
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             BackColor = Theme.Card; Height = 32;
-            this.placeholder = placeholder;
+            this.placeholder = Lang.T(placeholder);
             Box = new TextBox { BorderStyle = BorderStyle.None, BackColor = Theme.Field, ForeColor = Theme.Text, Font = Theme.F13, Text = text ?? "", UseSystemPasswordChar = password };
             Controls.Add(Box);
             Box.GotFocus += (s, e) => { focus = true; Invalidate(); };
@@ -341,7 +343,7 @@ namespace RetroSync
             BackColor = Theme.Content; Height = 36; Font = Theme.F13; Cursor = Cursors.Hand;
         }
 
-        public void Add(string text, Ico ico) { Items.Add(text); Icns.Add(ico); Relayout(); }
+        public void Add(string text, Ico ico) { Items.Add(Lang.T(text)); Icns.Add(ico); Relayout(); }
         public int SelectedIndex { get { return sel; } set { sel = value; Invalidate(); } }
 
         void Relayout()
@@ -412,7 +414,7 @@ namespace RetroSync
         public string Header;
         public int Width;
         public bool Fill;
-        public GridColumn(string h, int w, bool fill = false) { Header = h; Width = w; Fill = fill; }
+        public GridColumn(string h, int w, bool fill = false) { Header = Lang.T(h); Width = w; Fill = fill; }
     }
 
     enum RowLook { Normal, Muted, Conflict }
@@ -622,6 +624,7 @@ namespace RetroSync
 
         DarkDialog(string title, string message, string okText, string cancelText, Ico ico, Color tint, string thirdText, string checkText = null)
         {
+            title = Lang.T(title); message = Lang.T(message); okText = Lang.T(okText); cancelText = Lang.T(cancelText); thirdText = Lang.T(thirdText); checkText = Lang.T(checkText);
             Text = title;
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent; BackColor = Theme.Card; ForeColor = Theme.Text; Font = Theme.F13;
@@ -749,7 +752,7 @@ namespace RetroSync
 
         public void Set(BannerKind k, string title, string body, int progress = -1)
         {
-            Kind = k; Title = title ?? ""; Body = body ?? ""; this.progress = progress; Invalidate();
+            Kind = k; Title = Lang.T(title) ?? ""; Body = Lang.T(body) ?? ""; this.progress = progress; Invalidate();
         }
 
         public int Progress { get { return progress; } set { if (progress != value) { progress = value; Invalidate(); } } }

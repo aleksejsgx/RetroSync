@@ -133,6 +133,9 @@ namespace RetroSync
                 {
                     RefreshStatus(true);
                     if (Settings.Ui.StatusPollSeconds > 0) pollTimer.Start();
+                    var ut = new Timer { Interval = 4000 };
+                    ut.Tick += (s2, e2) => { ut.Stop(); ut.Dispose(); CheckForUpdates(false); };
+                    ut.Start();
                 }
             };
             SetupTray();
@@ -180,6 +183,9 @@ namespace RetroSync
             menu.Items.Add(Lang.T("Open RetroSync", "Apri RetroSync"), null, (s, e) => ShowFromTray());
             menu.Items.Add(Lang.T("Sync saves\u2026", "Sincronizza salvataggi\u2026"), null, (s, e) => { ShowFromTray(); StartRetroArch(SyncScope.Saves); });
             menu.Items.Add(Lang.T("Dolphin saves\u2026", "Salvataggi Dolphin\u2026"), null, (s, e) => { ShowFromTray(); Navigate("dolphin"); var d = CurrentPage as DolphinPage; if (d != null) d.Analyze(); });
+            menu.Items.Add(Lang.T("Switch saves\u2026"), null, (s, e) => { ShowFromTray(); Navigate("eden"); var d = CurrentPage as SlotPage; if (d != null) d.Analyze(); });
+            menu.Items.Add(Lang.T("Xbox 360 saves\u2026"), null, (s, e) => { ShowFromTray(); Navigate("xbox360"); var d = CurrentPage as SlotPage; if (d != null) d.Analyze(); });
+            menu.Items.Add(Lang.T("Recomp backups\u2026"), null, (s, e) => { ShowFromTray(); Navigate("recomp"); });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Lang.T("Exit", "Esci"), null, (s, e) => ExitApp());
             foreach (ToolStripItem i in menu.Items) i.ForeColor = Theme.Text;
@@ -210,13 +216,71 @@ namespace RetroSync
             }
         }
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+
         public void ShowFromTray()
         {
             ShowInTaskbar = true;
             Show();
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            // bring to front even when another app has the focus (second launch / tray)
+            try { bool top = TopMost; TopMost = true; TopMost = top; SetForegroundWindow(Handle); } catch { }
             Activate();
             if (tray != null) tray.Visible = Settings.Ui.MinimizeToTray;
+        }
+
+        // Restart (used after a language change): the single-instance lock is released before the new process starts.
+        public void RestartApp()
+        {
+            if (Busy) { DarkDialog.Info(this, "Operation in progress", "Restart RetroSync when the current operation has finished."); return; }
+            Program.RestartRequested = true;
+            exiting = true;
+            Close();
+        }
+
+        // ------------------------------------------------------------------ update check (New in 2.6)
+        bool updateChecking;
+
+        public void CheckForUpdates(bool manual, Action<string> report = null)
+        {
+            if (Demo.On || updateChecking) return;
+            if (!manual)
+            {
+                if (!Settings.Ui.CheckForUpdates) return;
+                string today = DateTime.Now.ToString("yyyy-MM-dd");
+                if (Settings.Ui.LastUpdateCheck == today) return;
+                Settings.Ui.LastUpdateCheck = today;
+                try { SettingsStore.Save(Settings); } catch { }
+            }
+            updateChecking = true;
+            if (report != null) report(Lang.T("Checking\u2026"));
+            System.Threading.Tasks.Task.Factory.StartNew(() => UpdateCheck.Check()).ContinueWith(t =>
+            {
+                updateChecking = false;
+                var r = t.IsFaulted ? new UpdateInfo { Error = Root(t.Exception) } : t.Result;
+                if (r.Error != null)
+                {
+                    Log("Update check: " + r.Error);
+                    if (report != null) report(Lang.T("Could not check:") + " " + Lang.T(r.Error));
+                    return;
+                }
+                if (!r.Newer)
+                {
+                    Log("Update check: RetroSync " + Program.Version + " is up to date (latest release " + r.Tag + ").");
+                    if (report != null) report(Lang.F("You have the latest version ({0}).", Program.Version));
+                    return;
+                }
+                Log("Update check: new version " + r.Tag + " available (" + r.Url + ").");
+                if (report != null) report(Lang.F("New version available: {0}", r.Tag));
+                if (!manual && Settings.Ui.SkippedVersion == r.Tag) return;
+                if (!Visible && !manual) { try { if (tray != null) tray.ShowBalloonTip(5000, "RetroSync", Lang.F("New version available: {0}", r.Tag), ToolTipIcon.Info); } catch { } return; }
+                var res = DarkDialog.Ask3(this, Lang.T("Update available"),
+                    Lang.F("RetroSync {0} is available (you have {1}).", r.Tag.TrimStart('v', 'V'), Program.Version) + "\n\n" +
+                    Lang.T("Open the download page? Your settings and history are kept when you update."),
+                    Lang.T("Open download page"), Lang.T("Skip this version"), Lang.T("Later"), Ico.Download, Theme.Accent);
+                if (res == DialogResult.Yes) { try { System.Diagnostics.Process.Start(r.Url); } catch { } }
+                else if (res == DialogResult.No) { Settings.Ui.SkippedVersion = r.Tag; try { SettingsStore.Save(Settings); } catch { } }
+            }, System.Threading.Tasks.TaskScheduler.FromCurrentSynchronizationContext());
         }
 
         void ExitApp()
@@ -275,7 +339,7 @@ namespace RetroSync
                 if (on) Theme.FillRound(g, Theme.Accent, new RectangleF(r.X, r.Y + 11, 3, r.Height - 22), 1.5f);
                 Color fg = !n.Enabled ? Theme.Dim : on ? Color.White : Color.FromArgb(215, 219, 223);
                 Icons.Draw(g, n.Icon, new RectangleF(r.X + 12, r.Y + (r.Height - 17) / 2f, 17, 17), fg);
-                Theme.Text1(g, n.Text, Theme.F135, fg, new Rectangle(r.X + 41, r.Y, r.Width - 90, r.Height));
+                Theme.Text1(g, Lang.T(n.Text), Theme.F135, fg, new Rectangle(r.X + 41, r.Y, r.Width - 90, r.Height));
                 if (n.Tag != null)
                 {
                     var tw = Theme.Measure(n.Tag, Theme.F11).Width + 14;
@@ -411,8 +475,8 @@ namespace RetroSync
                 var p = w.CurrentPage;
                 if (p == null) return;
                 int textRight = w.chipPc.Left - 16;
-                Theme.Text1(g, p.Title, Theme.S24, Theme.Text, new Rectangle(28, 16, textRight - 28, 36));
-                string sub = p.Subtitle;
+                Theme.Text1(g, Lang.T(p.Title), Theme.S24, Theme.Text, new Rectangle(28, 16, textRight - 28, 36));
+                string sub = Lang.T(p.Subtitle);
                 if (!string.IsNullOrEmpty(sub))
                     Theme.Text1(g, sub, sub.Contains(":\\") || sub.StartsWith("/") ? Theme.Mono11 : Theme.F125, Theme.Muted, new Rectangle(29, 54, textRight - 29, 20), TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.PathEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
             }

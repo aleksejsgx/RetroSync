@@ -1,0 +1,595 @@
+# en	it	fr	es
+ (recommended)	 (consigliato)		
+ change	 modifica		
+ changes	 modifiche		
+ changes pending	 changes in attesa		
+ on 	 il 		
+1. Pair once (recommended)	1. Associa una volta (consigliato)	1. Associer une fois (recommandé)	1. Vincular una vez (recomendado)
+2. Or enter a wake credential	2. Oppure inserisci un codice di accensione	2. Ou saisir un code de réveil	2. O introduce un código de encendido
+20 (0 = never)	20 (0 = mai)	20 (0 = jamais)	20 (0 = nunca)
+3. Behaviour	3. Comportamento	3. Comportement	3. Comportamiento
+A backup copy is saved before overwriting.	Prima di sovrascrivere viene salvata una copia di sicurezza.	Une copie de sécurité est enregistrée avant d'écraser.	Se guarda una copia de seguridad antes de sobrescribir.
+a different save already uses the file name 	un altro salvataggio usa già il nome file 	une autre sauvegarde utilise déjà le nom de fichier 	otra partida ya usa el nombre de archivo 
+About to write {0} save(s) to the PS5 and {1} to the PC.	Stai per scrivere {0} salvataggi sul PS5 e {1} sul PC.	{0} sauvegarde(s) vont être écrites sur la PS5 et {1} sur le PC.	Se van a escribir {0} partida(s) en la PS5 y {1} en el PC.
+Action	Azione	Action	Acción
+Add	Aggiungi	Ajouter	Añadir
+Add an entry for each recomp or homebrew game: pick its PS5 save folder, then back up its slots.	Aggiungi una voce per ogni gioco recomp o homebrew: scegli la sua cartella dei salvataggi sul PS5, poi fai il backup degli slot.	Ajoutez une entrée par jeu recomp ou homebrew : choisissez son dossier de sauvegardes sur la PS5, puis sauvegardez ses emplacements.	Añade una entrada por cada juego recomp u homebrew: elige su carpeta de partidas en la PS5 y luego haz copia de sus ranuras.
+add retrosync-agent to Payload Manager autoload	aggiungi retrosync-agent all'autoload di Payload Manager	ajouter retrosync-agent à l'autoload de Payload Manager	añadir retrosync-agent al autoload de Payload Manager
+Advanced	Avanzate	Avancé	Avanzado
+Advanced options (key filters, exclusions, mappings) are in RetroSync.settings.json.	Le opzioni avanzate (filtri chiavi, esclusioni, mappature) sono in RetroSync.settings.json.	Les options avancées (filtres de clés, exclusions, correspondances) sont dans RetroSync.settings.json.	Las opciones avanzadas (filtros de claves, exclusiones, asignaciones) están en RetroSync.settings.json.
+After wake	Dopo l'accensione	Après le réveil	Tras el encendido
+After wake: sign in (Remote Play session, no video) â experimental	Dopo l'accensione: accedi (sessione Remote Play, senza video) — sperimentale		
+After wake: sign in (Remote Play session, no video) — experimental	Dopo l'accensione: accedi (sessione Remote Play, senza video) — sperimentale	Après le réveil : se connecter (session Remote Play, sans vidéo) — expérimental	Tras el encendido: iniciar sesión (sesión Remote Play, sin vídeo) — experimental
+All	Tutto	Tout	Todo
+Already aligned	Già allineato	Déjà aligné	Ya sincronizado
+already aligned	già allineato	déjà aligné	ya sincronizado
+Always ignore	Ignora sempre	Toujours ignorer	Ignorar siempre
+Always ignore selected file…	Ignora sempre il file selezionato…	Toujours ignorer le fichier sélectionné…	Ignorar siempre el archivo seleccionado…
+Always ignore this file	Ignora sempre questo file	Toujours ignorer ce fichier	Ignorar siempre este archivo
+Always ignore this file (add to exclusions)	Ignora sempre questo file (aggiungi alle esclusioni)	Toujours ignorer ce fichier (ajouter aux exclusions)	Ignorar siempre este archivo (añadir a exclusiones)
+An operation is in progress. Closing now may leave it half-done.\n\nClose anyway?	È in corso un'operazione. Chiudendo ora potrebbe restare a metà.\n\nChiudere comunque?	Une opération est en cours. Fermer maintenant peut la laisser à moitié faite.\n\nFermer quand même ?	Hay una operación en curso. Si cierras ahora puede quedar a medias.\n\n¿Cerrar de todos modos?
+An operation is in progress. Exit anyway?	È in corso un'operazione. Uscire comunque?	Une opération est en cours. Quitter quand même ?	Hay una operación en curso. ¿Salir de todos modos?
+Analysing…	Analisi…	Analyse…	Analizando…
+Analysis	Analisi	Analyse	Análisis
+Analysis failed	Analisi non riuscita	Échec de l'analyse	Error en el análisis
+Analysis failed: 	Analisi non riuscita: 	Échec de l'analyse : 	Error en el análisis: 
+Analyze	Analizza	Analyser	Analizar
+Analyze sync	Analizza sync	Analyser la synchro	Analizar sincronización
+Apply	Applica	Appliquer	Aplicar
+Apply sync	Applica sync	Appliquer la synchro	Aplicar sincronización
+Automatic	Automatico	Automatique	Automático
+Awake	Acceso	Allumée	Encendida
+awake but the FTP server is not answering	acceso ma il server FTP non risponde	allumée mais le serveur FTP ne répond pas	encendida pero el servidor FTP no responde
+awake; sign-in skipped: 	acceso; accesso saltato: 	allumée ; connexion ignorée : 	encendida; inicio de sesión omitido: 
+Back up checked slots	Backup degli slot selezionati	Sauvegarder les emplacements cochés	Copiar las ranuras marcadas
+Back up whole game	Backup dell'intero gioco	Sauvegarder le jeu entier	Copiar el juego completo
+Backing up…	Backup in corso…	Sauvegarde en cours…	Copiando…
+Backup	Backup	Sauvegarde	Copia de seguridad
+Backup 	Backup 	Sauvegarde 	Copia 
+Backup done ✔	Backup completato ✔	Sauvegarde terminée ✔	Copia terminada ✔
+Backup failed	Backup non riuscito	Échec de la sauvegarde	Error en la copia
+Backup folder	Cartella backup	Dossier de sauvegarde	Carpeta de copias
+Backup in progress…	Backup in corso…	Sauvegarde en cours…	Copia en curso…
+Backup of {0} overwritten file(s): {1}	Backup di {0} file sovrascritti: {1}	Sauvegarde de {0} fichier(s) écrasé(s) : {1}	Copia de {0} archivo(s) sobrescrito(s): {1}
+backup only (no PC folder)	solo backup (nessuna cartella PC)	sauvegarde uniquement (pas de dossier PC)	solo copia (sin carpeta del PC)
+Backup written: {0} ({1} file(s), {2})	Backup scritto: {0} ({1} file, {2})	Sauvegarde écrite : {0} ({1} fichier(s), {2})	Copia guardada: {0} ({1} archivo(s), {2})
+Backups of the PS5 and emulators on the PC — nothing is ever written to the PS5	Copie di sicurezza della PS5 e degli emulatori sul PC — sul PS5 non viene mai scritto nulla	Sauvegardes de la PS5 et des émulateurs sur le PC — rien n'est jamais écrit sur la PS5	Copias de la PS5 y de los emuladores en el PC — nunca se escribe nada en la PS5
+Backups to keep	Backup da conservare	Sauvegardes à conserver	Copias a conservar
+Backups to keep must be at least 1.	I backup da conservare devono essere almeno 1.	Il faut conserver au moins 1 sauvegarde.	Debes conservar al menos 1 copia.
+Behaviour	Comportamento	Comportement	Comportamiento
+beta · tested with Eden (PC) and ProsperoEden (PS5)	beta · provato con Eden (PC) e ProsperoEden (PS5)	bêta · testé avec Eden (PC) et ProsperoEden (PS5)	beta · probado con Eden (PC) y ProsperoEden (PS5)
+beta · tested with Xenia Canary (PC) and PS5X360 (PS5)	beta · provato con Xenia Canary (PC) e PS5X360 (PS5)	bêta · testé avec Xenia Canary (PC) et PS5X360 (PS5)	beta · probado con Xenia Canary (PC) y PS5X360 (PS5)
+Both cards contain the same saves: the file only differs in internal details, copying nothing.	Le due card contengono gli stessi salvataggi: il file differisce solo in dettagli interni, non copio nulla.	Les deux cartes contiennent les mêmes sauvegardes : le fichier ne diffère que par des détails internes, rien n'est copié.	Las dos tarjetas contienen las mismas partidas: el archivo solo difiere en detalles internos, no se copia nada.
+Can wake from here	Si può accendere da qui	Peut être réveillée d'ici	Se puede encender desde aquí
+Cancel	Annulla	Annuler	Cancelar
+Cancelled	Annullato	Annulé	Cancelado
+Cancelled: no changes.	Annullato: nessuna modifica.	Annulé : aucune modification.	Cancelado: sin cambios.
+Card name	Nome della card	Nom de la carte	Nombre de la tarjeta
+changed on both sides at the same time: choose the direction	modificato su entrambi i lati alla stessa ora: scegli la direzione	modifié des deux côtés au même moment : choisissez le sens	modificado en ambos lados a la vez: elige la dirección
+changed on both sides or first sync: newer side preselected, check highlighted rows. 	cambiato su entrambi i lati o prima sync: preselezionato il lato più recente, controlla le righe evidenziate. 	modifié des deux côtés ou première synchro : le côté le plus récent est présélectionné, vérifiez les lignes en surbrillance. 	cambiado en ambos lados o primera sincronización: lado más reciente preseleccionado, revisa las filas resaltadas. 
+changed on both sides: the PC copy is newer	modificato su entrambi i lati: la copia del PC è più recente	modifié des deux côtés : la copie du PC est plus récente	modificado en ambos lados: la copia del PC es más reciente
+changed on both sides: the PS5 copy is newer	modificato su entrambi i lati: la copia del PS5 è più recente	modifié des deux côtés : la copie de la PS5 est plus récente	modificado en ambos lados: la copia de la PS5 es más reciente
+changed on the PC since the last sync	modificato sul PC dall'ultima sync	modifié sur le PC depuis la dernière synchro	modificado en el PC desde la última sincronización
+changed on the PS5 since the last sync	modificato sul PS5 dall'ultima sync	modifié sur la PS5 depuis la dernière synchro	modificado en la PS5 desde la última sincronización
+Check for updates now	Controlla aggiornamenti ora	Rechercher des mises à jour	Buscar actualizaciones ahora
+Check GitHub for a newer version at start (once a day)	Controlla su GitHub se c'è una versione più nuova all'avvio (una volta al giorno)	Vérifier sur GitHub s'il existe une version plus récente au démarrage (une fois par jour)	Buscar en GitHub una versión más reciente al iniciar (una vez al día)
+check slots and press Back up, or double-click a slot to rename it	controlla gli slot e premi Backup, oppure fai doppio clic su uno slot per rinominarlo	vérifiez les emplacements et appuyez sur Sauvegarder, ou double-cliquez sur un emplacement pour le renommer	revisa las ranuras y pulsa Copia, o haz doble clic en una ranura para renombrarla
+Check status	Verifica stato	Vérifier l'état	Comprobar estado
+Check the slots to back up, then press the button again.	Spunta gli slot da salvare, poi premi di nuovo il pulsante.	Cochez les emplacements à sauvegarder, puis appuyez à nouveau sur le bouton.	Marca las ranuras a copiar y pulsa el botón otra vez.
+Checking…	Controllo…	Vérification…	Comprobando…
+Choose image…	Scegli immagine…	Choisir une image…	Elegir imagen…
+Choose one in Settings.	Scegline uno nelle Impostazioni.	Choisissez-en un dans les Paramètres.	Elige uno en Ajustes.
+Choose what to sync	Scegli cosa sincronizzare	Choisir quoi synchroniser	Elige qué sincronizar
+Close	Chiudi	Fermer	Cerrar
+Close Eden on the PC and ProsperoEden on the PS5 first.	Chiudi prima Eden sul PC e ProsperoEden sul PS5.	Fermez d'abord Eden sur le PC et ProsperoEden sur la PS5.	Cierra primero Eden en el PC y ProsperoEden en la PS5.
+Close the game on the PS5 first.	Chiudi prima il gioco sul PS5.	Fermez d'abord le jeu sur la PS5.	Cierra primero el juego en la PS5.
+Close Xenia on the PC and PS5X360 on the PS5 first.	Chiudi prima Xenia sul PC e PS5X360 sul PS5.	Fermez d'abord Xenia sur le PC et PS5X360 sur la PS5.	Cierra primero Xenia en el PC y PS5X360 en la PS5.
+command completed on 	comando completato su 	commande terminée sur 	comando completado en 
+Completed with errors	Completato con errori	Terminé avec des erreurs	Terminado con errores
+Config	Config	Config	Config
+Config, core, shader, playlist	Config, core, shader, playlist	Config, cœurs, shaders, playlists	Config, núcleos, shaders, listas
+Configured	Configurata	Configurée	Configurada
+configured	configurata	configuré	configurado
+Configured · wake credential entered manually	Configurata · codice di accensione inserito a mano	Configurée · code de réveil saisi manuellement	Configurada · código de encendido introducido a mano
+Confirm	Conferma	Confirmer	Confirmar
+Confirm Dolphin sync	Conferma sync Dolphin	Confirmer la synchro Dolphin	Confirmar sincronización de Dolphin
+Confirm sync	Conferma sync	Confirmer la synchro	Confirmar sincronización
+Conflict	Conflitto	Conflit	Conflicto
+Conflicts · 	Conflitti · 	Conflits · 	Conflictos · 
+Connecting to the PS5 ({0})…	Connessione al PS5 ({0})…	Connexion à la PS5 ({0})…	Conectando con la PS5 ({0})…
+Connecting to the PS5 and reading both cards	Connessione al PS5 e lettura delle due card	Connexion à la PS5 et lecture des deux cartes	Conectando con la PS5 y leyendo las dos tarjetas
+Connection	Connessione	Connexion	Conexión
+Connection PS5	Connessione PS5	Connexion PS5	Conexión PS5
+Console agent: (demo)	Agent sulla console: (demo)	Agent console : (démo)	Agente de consola: (demo)
+Console agent: checking…	Agent sulla console: verifica…	Agent console : vérification…	Agente de consola: comprobando…
+Console agent: not checked yet	Agent sulla console: non ancora verificato	Agent console : pas encore vérifié	Agente de consola: aún no comprobado
+Console agent: not reachable	Agent sulla console: non raggiungibile	Agent console : injoignable	Agente de consola: no disponible
+Console agent: online	Agent sulla console: online	Agent console : en ligne	Agente de consola: en línea
+Console agent: set the PS5 IP first	Agent sulla console: imposta prima l'IP del PS5	Agent console : indiquez d'abord l'IP de la PS5	Agente de consola: indica primero la IP de la PS5
+content missing on the other side, entry skipped: 	contenuto mancante sull'altro lato, voce saltata: 	contenu absent de l'autre côté, entrée ignorée : 	falta el contenido en el otro lado, entrada omitida: 
+Continue	Continua	Continuer	Continuar
+Continue?	Continuare?	Continuer ?	¿Continuar?
+Conversion 	Conversione 	Conversion 	Conversión 
+Conversion failed: 	Conversione non riuscita: 	Échec de la conversion : 	Error de conversión: 
+Copied 	Copiato 	Copié 	Copiado 
+Copies only new or changed files; when a file changes on the PS5 the previous version is kept in _previous. FTP is used read-only.	Copia solo i file nuovi o modificati; quando un file cambia sul PS5 la versione precedente viene tenuta in _previous. L'FTP è usato in sola lettura.	Copie uniquement les fichiers nouveaux ou modifiés ; quand un fichier change sur la PS5, la version précédente est conservée dans _previous. Le FTP est utilisé en lecture seule.	Copia solo los archivos nuevos o modificados; cuando un archivo cambia en la PS5 la versión anterior se guarda en _previous. El FTP se usa en solo lectura.
+Copy command	Copia comando	Copier la commande	Copiar comando
+copy of PCSX2 (PC) and PS5SX2 (PS5) cards	copia delle card di PCSX2 (PC) e PS5SX2 (PS5)	copie des cartes de PCSX2 (PC) et PS5SX2 (PS5)	copia de las tarjetas de PCSX2 (PC) y PS5SX2 (PS5)
+Copy plan to clipboard	Copia il piano negli appunti	Copier le plan dans le presse-papiers	Copiar el plan al portapapeles
+Copy the PS5 RetroArch folder to the PC (new or changed files only):\n\n	Copia la cartella RetroArch del PS5 sul PC (solo file nuovi o modificati):\n\n	Copier le dossier RetroArch de la PS5 sur le PC (fichiers nouveaux ou modifiés uniquement) :\n\n	Copiar la carpeta RetroArch de la PS5 al PC (solo archivos nuevos o modificados):\n\n
+Copy {0} into a new dated folder:	Copia {0} in una nuova cartella datata:	Copier {0} dans un nouveau dossier daté :	Copiar {0} en una nueva carpeta con fecha:
+Core folder chosen from: 	Cartella del core scelta da: 	Dossier du cœur choisi depuis : 	Carpeta del núcleo elegida desde: 
+Could not check:	Controllo non riuscito:	Vérification impossible :	No se pudo comprobar:
+Could not open	Impossibile aprire	Impossible d'ouvrir	No se pudo abrir
+Could not read the slots	Impossibile leggere gli slot	Impossible de lire les emplacements	No se pudieron leer las ranuras
+Could not save	Impossibile salvare	Impossible d'enregistrer	No se pudo guardar
+Could not save:	Impossibile salvare:	Impossible d'enregistrer :	No se pudo guardar:
+Create	Crea	Créer	Crear
+Create scheduled task	Crea attività pianificata	Créer une tâche planifiée	Crear tarea programada
+Create Windows task…	Crea attività in Windows…	Créer une tâche Windows…	Crear tarea de Windows…
+Created: 	Creato: 	Créé : 	Creado: 
+Credential (user-credential)	Codice (user-credential)	Code (user-credential)	Código (user-credential)
+current differences (e.g. a different xmb_theme) stay as they are.\nFiles present on only one side are not recorded and stay proposed.\n\nNo RetroArch file is modified. Continue?	le differenze attuali (es. un xmb_theme diverso) restano come sono.\nI file presenti su un solo lato non vengono registrati e restano proposti.\n\nNessun file di RetroArch viene modificato. Continuare?	les différences actuelles (ex. un xmb_theme différent) restent telles quelles.\nLes fichiers présents d'un seul côté ne sont pas enregistrés et restent proposés.\n\nAucun fichier RetroArch n'est modifié. Continuer ?	las diferencias actuales (p. ej. otro xmb_theme) se quedan como están.\nLos archivos presentes en un solo lado no se registran y siguen propuestos.\n\nNo se modifica ningún archivo de RetroArch. ¿Continuar?
+Current state recorded as aligned	Stato attuale registrato come allineato	État actuel enregistré comme aligné	Estado actual guardado como sincronizado
+Dashboard	Dashboard	Tableau de bord	Panel
+Dated copies of individual folders, faster than a full mirror	Copie datate di singole cartelle, più veloci del mirror completo	Copies datées de dossiers individuels, plus rapides qu'un miroir complet	Copias con fecha de carpetas sueltas, más rápidas que un espejo completo
+decimal, or PS5-RegistKey (hex)	decimale, o PS5-RegistKey (esadecimale)	décimal, ou PS5-RegistKey (hexa)	decimal, o PS5-RegistKey (hex)
+deleted on the PC since the last sync (not copied again)	cancellato sul PC dall'ultima sync (non viene ricopiato)	supprimé sur le PC depuis la dernière synchro (pas recopié)	borrado en el PC desde la última sincronización (no se vuelve a copiar)
+deleted on the PS5 since the last sync (not copied again)	cancellato sul PS5 dall'ultima sync (non viene ricopiato)	supprimé sur la PS5 depuis la dernière synchro (pas recopié)	borrado en la PS5 desde la última sincronización (no se vuelve a copiar)
+Demo	Demo	Démo	Demo
+Demo mode does not copy anything.	In modalità demo non viene copiato nulla.	Le mode démo ne copie rien.	El modo demo no copia nada.
+Demo mode does not read anything.	La modalità demo non legge nulla.	Le mode démo ne lit rien.	El modo demo no lee nada.
+Demo mode does not send anything.	In modalità demo non viene inviato nulla.	Le mode démo n'envoie rien.	El modo demo no envía nada.
+Demo mode does not write anything.	In modalità demo non viene scritto nulla.	Le mode démo n'écrit rien.	El modo demo no escribe nada.
+Destination	Destinazione	Destination	Destino
+DETAIL	DETTAGLIO	DÉTAIL	DETALLE
+different, but neither side changed since the last sync	diversi, ma nessuno dei due lati è cambiato dall'ultima sync	différents, mais aucun côté n'a changé depuis la dernière synchro	distintos, pero ningún lado ha cambiado desde la última sincronización
+Direction	Direzione	Direction	Dirección
+Discard changes	Annulla modifiche	Annuler les modifications	Descartar cambios
+Dolphin (PC) ⇄ Porpoise (PS5) · GCI matched by game code · savestates not synced	Dolphin (PC) ⇄ Porpoise (PS5) · GCI abbinati per codice gioco · savestate non sincronizzati	Dolphin (PC) ⇄ Porpoise (PS5) · GCI associés par code de jeu · savestates non synchronisés	Dolphin (PC) ⇄ Porpoise (PS5) · GCI emparejados por código de juego · estados guardados no sincronizados
+Dolphin saves	Salvataggi Dolphin	Sauvegardes Dolphin	Partidas de Dolphin
+Dolphin saves…	Salvataggi Dolphin…	Sauvegardes Dolphin…	Partidas de Dolphin…
+Dolphin User folder on PC	Cartella User di Dolphin sul PC	Dossier User de Dolphin sur le PC	Carpeta User de Dolphin en el PC
+Dolphin ⇄ Porpoise: set the Dolphin User folder in Settings	Dolphin ⇄ Porpoise: imposta la cartella User di Dolphin nelle Impostazioni	Dolphin ⇄ Porpoise : indiquez le dossier User de Dolphin dans les Paramètres	Dolphin ⇄ Porpoise: indica la carpeta User de Dolphin en Ajustes
+Don't show again	Non mostrare più	Ne plus afficher	No volver a mostrar
+Done	Completato	Terminé	Completado
+Done ✔	Completato ✔	Terminé ✔	Completado ✔
+Double-click a save to change direction.	Fai doppio clic su un salvataggio per cambiare direzione.	Double-cliquez sur une sauvegarde pour changer de sens.	Haz doble clic en una partida para cambiar la dirección.
+Dry-run	Dry-run	Simulation	Simulación
+Dry-run (preview only)	Dry-run (solo simulazione)	Simulation (aperçu uniquement)	Simulación (solo vista previa)
+dry-run: nothing will be written	dry-run: non viene scritto nulla	simulation : rien ne sera écrit	simulación: no se escribirá nada
+During sync/backup: keep the PS5 awake (console agent or helper)	Durante sync/backup: tieni il PS5 sveglio (agent sulla console o helper)	Pendant la synchro / sauvegarde : garder la PS5 éveillée (agent console ou helper)	Durante la sincronización / copia: mantener la PS5 despierta (agente de consola o helper)
+During sync/backup: keep the PS5 awake (helper on port 9021)	Durante sync/backup: tieni il PS5 sveglio (helper sulla porta 9021)	Pendant la synchro / sauvegarde : garder la PS5 éveillée (helper sur le port 9021)	Durante la sincronización / copia: mantener la PS5 despierta (helper en el puerto 9021)
+e.g. /data/PCSX2 (backup only)	es. /data/PCSX2 (solo backup)	ex. /data/PCSX2 (sauvegarde uniquement)	p. ej. /data/PCSX2 (solo copia)
+e.g. My recomp game	es. Il mio gioco recomp	ex. Mon jeu recomp	p. ej. Mi juego recomp
+Each save slot is copied together with its header. Profile data (.gpd, achievements) is only backed up.	Ogni slot viene copiato insieme al suo header. I dati del profilo (.gpd, obiettivi) finiscono solo nel backup.	Chaque emplacement est copié avec son en-tête. Les données de profil (.gpd, succès) sont seulement sauvegardées.	Cada ranura se copia junto con su cabecera. Los datos del perfil (.gpd, logros) solo se incluyen en las copias.
+Eden (PC) ⇄ ProsperoEden (PS5) · user saves per title · profiles mapped in Settings	Eden (PC) ⇄ ProsperoEden (PS5) · salvataggi utente per titolo · profili associati nelle Impostazioni	Eden (PC) ⇄ ProsperoEden (PS5) · sauvegardes utilisateur par titre · profils associés dans les Paramètres	Eden (PC) ⇄ ProsperoEden (PS5) · partidas de usuario por título · perfiles asignados en Ajustes
+Eden save folder on PC	Cartella salvataggi Eden sul PC	Dossier de sauvegardes Eden sur le PC	Carpeta de partidas de Eden en el PC
+Eden save folder on the PC not found	Cartella salvataggi Eden sul PC non trovata	Dossier de sauvegardes Eden introuvable sur le PC	No se encontró la carpeta de partidas de Eden en el PC
+Edit	Modifica	Modifier	Editar
+empty = everything, e.g. *.dat; *.sav	vuoto = tutto, es. *.dat; *.sav	vide = tout, ex. *.dat; *.sav	vacío = todo, p. ej. *.dat; *.sav
+empty = the only profile found	vuoto = l'unico profilo trovato	vide = le seul profil trouvé	vacío = el único perfil encontrado
+entry with no path match, skipped: 	voce senza corrispondenza di percorso, saltata: 	entrée sans correspondance de chemin, ignorée : 	entrada sin ruta coincidente, omitida: 
+Error	Errore	Erreur	Error
+ERROR saving settings: 	ERRORE nel salvataggio delle impostazioni: 	ERREUR lors de l'enregistrement des paramètres : 	ERROR al guardar los ajustes: 
+ERROR: 	ERRORE: 	ERREUR : 	ERROR: 
+Errors	Errori	Erreurs	Errores
+Every action shows a preview first — nothing is written without confirmation	Ogni azione mostra prima l'anteprima — niente viene scritto senza conferma	Chaque action affiche d'abord un aperçu — rien n'est écrit sans confirmation	Cada acción muestra primero una vista previa — no se escribe nada sin confirmación
+Every day	Ogni giorno	Chaque jour	Cada día
+every day	ogni giorno	chaque jour	cada día
+Every overwritten file is first copied to:	Ogni file sovrascritto viene prima copiato in:	Chaque fichier écrasé est d'abord copié dans :	Cada archivo sobrescrito se copia antes en:
+Every overwritten file is first copied to:\n	Ogni file sovrascritto viene prima copiato in:\n	Chaque fichier écrasé est d'abord copié dans :\n	Cada archivo sobrescrito se copia antes en:\n
+Every Sunday	Ogni domenica	Chaque dimanche	Cada domingo
+every Sunday	ogni domenica	chaque dimanche	cada domingo
+Everything aligned	Tutto allineato	Tout est aligné	Todo sincronizado
+Everything RetroSync does, in order — also saved under 	Tutto quello che fa RetroSync, in ordine — salvato anche in 	Tout ce que fait RetroSync, dans l'ordre — aussi enregistré dans 	Todo lo que hace RetroSync, en orden — también guardado en 
+Exclude (globs)	Escludi (glob)	Exclure (globs)	Excluir (globs)
+Excluded	Escluso	Exclu	Excluido
+Exit	Esci	Quitter	Salir
+Extra backup paths	Percorsi extra per il backup	Chemins supplémentaires à sauvegarder	Rutas extra para la copia
+File · Category	File · Categoria	Fichier · Catégorie	Archivo · Categoría
+Files differ and it is unclear which is newer.	I file sono diversi e non è chiaro quale sia il più recente.	Les fichiers diffèrent et on ne sait pas lequel est le plus récent.	Los archivos son distintos y no está claro cuál es el más reciente.
+Files differ; the PC one is newer.	I file sono diversi; quello del PC è più recente.	Les fichiers diffèrent ; celui du PC est plus récent.	Los archivos son distintos; el del PC es más reciente.
+Files differ; the PS5 one is newer.	I file sono diversi; quello del PS5 è più recente.	Les fichiers diffèrent ; celui de la PS5 est plus récent.	Los archivos son distintos; el de la PS5 es más reciente.
+first sync, newer on PC	prima sync, più recente sul PC	première synchro, plus récent sur le PC	primera sincronización, más reciente en el PC
+first sync, newer on PS5	prima sync, più recente sul PS5	première synchro, plus récent sur la PS5	primera sincronización, más reciente en la PS5
+first sync: same date on both sides, choose the direction	prima sync: stessa data su entrambi i lati, scegli la direzione	première synchro : même date des deux côtés, choisissez le sens	primera sincronización: misma fecha en ambos lados, elige la dirección
+first sync: the PC copy is newer	prima sync: la copia del PC è più recente	première synchro : la copie du PC est plus récente	primera sincronización: la copia del PC es más reciente
+first sync: the PS5 copy is newer	prima sync: la copia del PS5 è più recente	première synchro : la copie de la PS5 est plus récente	primera sincronización: la copia de la PS5 es más reciente
+Folder on the PC	Cartella sul PC	Dossier sur le PC	Carpeta en el PC
+Folder on the PS5	Cartella sul PS5	Dossier sur la PS5	Carpeta en la PS5
+Folders / files	Cartelle / file	Dossiers / fichiers	Carpetas / archivos
+For example the one shown by other Remote Play tools (chiaki-ng, PS5-RegistKey).	Per esempio quello mostrato da altri strumenti Remote Play (chiaki-ng, PS5-RegistKey).	Par exemple celui affiché par d'autres outils Remote Play (chiaki-ng, PS5-RegistKey).	Por ejemplo el que muestran otras herramientas Remote Play (chiaki-ng, PS5-RegistKey).
+Force PC → PS5	Forza PC → PS5	Forcer PC → PS5	Forzar PC → PS5
+Force PS5 → PC	Forza PS5 → PC	Forcer PS5 → PC	Forzar PS5 → PC
+Free space	Spazio libero	Espace libre	Espacio libre
+FTP down	FTP spento	FTP arrêté	FTP caído
+FTP password	Password FTP	Mot de passe FTP	Contraseña FTP
+FTP port	Porta FTP	Port FTP	Puerto FTP
+FTP timeout (s)	Timeout FTP (s)	Délai FTP (s)	Tiempo de espera FTP (s)
+FTP timeout must be between 3 and 600 seconds.	Il timeout FTP deve essere tra 3 e 600 secondi.	Le délai FTP doit être compris entre 3 et 600 secondes.	El tiempo de espera FTP debe estar entre 3 y 600 segundos.
+FTP up	FTP attivo	FTP actif	FTP activo
+FTP up on 	FTP attivo su 	FTP actif sur 	FTP activo en 
+FTP user	Utente FTP	Utilisateur FTP	Usuario FTP
+Full copy of 	Copia completa di 	Copie complète de 	Copia completa de 
+Full mirror, read-only	Mirror completo, sola lettura	Miroir complet, lecture seule	Espejo completo, solo lectura
+Full PS5 mirror	Mirror completo del PS5	Miroir complet de la PS5	Espejo completo de la PS5
+Game folders are never renamed: slot labels are stored by RetroSync.	Le cartelle del gioco non vengono mai rinominate: le etichette degli slot le salva RetroSync.	Les dossiers du jeu ne sont jamais renommés : les libellés des emplacements sont stockés par RetroSync.	Las carpetas del juego nunca se renombran: las etiquetas de las ranuras las guarda RetroSync.
+GC/ (GCI) and Wii/title/ — Dolphin (PC) and Porpoise (PS5)	GC/ (GCI) e Wii/title/ — Dolphin (PC) e Porpoise (PS5)	GC/ (GCI) et Wii/title/ — Dolphin (PC) et Porpoise (PS5)	GC/ (GCI) y Wii/title/ — Dolphin (PC) y Porpoise (PS5)
+Give the entry a name tag.	Dai un nome alla voce.	Donnez un nom à l'entrée.	Ponle un nombre a la entrada.
+header without save data (orphan): skipped	header senza dati di salvataggio (orfano): saltato	en-tête sans données de sauvegarde (orphelin) : ignoré	cabecera sin datos de partida (huérfana): omitida
+Hide identical	Nascondi identici	Masquer les identiques	Ocultar idénticos
+History	Cronologia	Historique	Historial
+I will create (or replace) the “RetroSync backup PS5” task in Windows Task Scheduler:\n\n	Creo (o sostituisco) l'attività “RetroSync backup PS5” nell'Utilità di pianificazione di Windows:\n\n	Je vais créer (ou remplacer) la tâche « RetroSync backup PS5 » dans le Planificateur de tâches de Windows :\n\n	Voy a crear (o sustituir) la tarea “RetroSync backup PS5” en el Programador de tareas de Windows:\n\n
+I will record the current PC and PS5 state as aligned.\n\nFrom now on only changes after this moment are proposed; 	Registro lo stato attuale di PC e PS5 come allineato.\n\nDa ora in poi vengono proposte solo le modifiche successive; 	Je vais enregistrer l'état actuel du PC et de la PS5 comme aligné.\n\nDésormais seules les modifications postérieures seront proposées ; 	Voy a guardar el estado actual del PC y la PS5 como sincronizado.\n\nA partir de ahora solo se propondrán los cambios posteriores; 
+Icon / image	Icona / immagine	Icône / image	Icono / imagen
+identical	identici	identiques	idénticos
+If sign-in fails (passcode, unsupported firmware, …): the PS5 will return to rest about 5 minutes after a network wake if nobody signs in.	Se l'accesso non riesce (passcode, firmware non supportato, …): il PS5 torna a riposo circa 5 minuti dopo un risveglio di rete se nessuno accede.	Si la connexion échoue (code, firmware non pris en charge, …) : la PS5 repasse en repos environ 5 minutes après un réveil réseau si personne ne se connecte.	Si el inicio de sesión falla (código, firmware no compatible, …): la PS5 vuelve al reposo unos 5 minutos después de un encendido por red si nadie inicia sesión.
+ignored	ignorato	ignoré	ignorado
+Image	Immagine	Image	Imagen
+Images	Immagini	Images	Imágenes
+In rest	In riposo	En repos	En reposo
+In rest mode	In modalità riposo	En mode repos	En modo reposo
+in rest mode	in riposo	en repos	en reposo
+Include (globs)	Includi (glob)	Inclure (globs)	Incluir (globs)
+Include Dolphin in the command-line preview (--dry-run)	Includi Dolphin nell'anteprima da riga di comando (--dry-run)	Inclure Dolphin dans l'aperçu en ligne de commande (--dry-run)	Incluir Dolphin en la vista previa de línea de comandos (--dry-run)
+Include the PS2 card in “Sync saves”	Includi la card PS2 in “Sync salvataggi”	Inclure la carte PS2 dans « Synchro des sauvegardes »	Incluir la tarjeta PS2 en “Sincronizar partidas”
+Info	Info	Info	Info
+Invalid port	Porta non valida	Port non valide	Puerto no válido
+Invalid time (HH:MM)	Orario non valido (HH:MM)	Heure non valide (HH:MM)	Hora no válida (HH:MM)
+Just now	adesso	À l'instant	Ahora mismo
+just now	adesso	à l'instant	ahora mismo
+Keep PC → PS5	Tieni PC → PS5	Garder PC → PS5	Mantener PC → PS5
+Keep PS5 → PC	Tieni PS5 → PC	Garder PS5 → PC	Mantener PS5 → PC
+kept (not in the source copy)	mantenuto (non presente nella copia di origine)	conservé (absent de la copie source)	conservado (no está en la copia de origen)
+Label	Etichetta	Libellé	Etiqueta
+Language / Lingua	Language / Lingua	Language / Langue	Language / Idioma
+Language changed	Lingua cambiata	Langue modifiée	Idioma cambiado
+Last backup	Ultimo backup	Dernière sauvegarde	Última copia
+Last OK	Ultimo OK	Dernier OK	Último OK
+Last sync	Ultima sincronizzazione	Dernière synchro	Última sincronización
+Last: 	Ultimo: 	Dernier : 	Último: 
+Last: today, 05:02 · 7 versions	Ultimo: oggi, 05:02 · 7 versioni	Dernier : aujourd'hui, 05:02 · 7 versions	Último: hoy, 05:02 · 7 versiones
+Last: yesterday, 21:40 · 4 versions	Ultimo: ieri, 21:40 · 4 versioni	Dernier : hier, 21:40 · 4 versions	Último: ayer, 21:40 · 4 versiones
+Latency 	Latenza 	Latence 	Latencia 
+Later	Più tardi	Plus tard	Más tarde
+Listing files on the PS5	Elenco dei file sul PS5	Liste des fichiers sur la PS5	Listando archivos en la PS5
+Log	Log	Journal	Registro
+Make sure RetroArch is also CLOSED on the PS5 (config_save_on_exit would rewrite retroarch.cfg).\n\nContinue?	Assicurati che RetroArch sia CHIUSO anche sul PS5 (config_save_on_exit riscriverebbe retroarch.cfg).\n\nContinuare?	Vérifiez que RetroArch est aussi FERMÉ sur la PS5 (config_save_on_exit réécrirait retroarch.cfg).\n\nContinuer ?	Asegúrate de que RetroArch también esté CERRADO en la PS5 (config_save_on_exit reescribiría retroarch.cfg).\n\n¿Continuar?
+Mark current state as aligned	Segna lo stato attuale come allineato	Marquer l'état actuel comme aligné	Marcar el estado actual como sincronizado
+Mark current state as aligned…	Segna lo stato attuale come allineato…	Marquer l'état actuel comme aligné…	Marcar el estado actual como sincronizado…
+Max FTP wait (s)	Attesa massima FTP (s)	Attente FTP maximale (s)	Espera máxima del FTP (s)
+Max wait must be between 20 and 1800 seconds.	L'attesa massima deve essere tra 20 e 1800 secondi.	L'attente maximale doit être comprise entre 20 et 1800 secondes.	La espera máxima debe estar entre 20 y 1800 segundos.
+Memory card folder on PC	Cartella card sul PC	Dossier des cartes mémoire sur le PC	Carpeta de tarjetas de memoria en el PC
+Memory card folder on PS5	Cartella card sul PS5	Dossier des cartes mémoire sur la PS5	Carpeta de tarjetas de memoria en la PS5
+Merge	Unisci	Fusionner	Combinar
+Merge (key by key)	Unisci (chiave per chiave)	Fusionner (clé par clé)	Combinar (clave por clave)
+Minimize / close to the notification area (tray icon)	Riduci / chiudi nell'area di notifica (icona)	Réduire / fermer dans la zone de notification (icône)	Minimizar / cerrar al área de notificación (icono)
+Missing name	Nome mancante	Nom manquant	Falta el nombre
+Modified	Modificato	Modifié	Modificado
+More than one profile folder: using	Più di una cartella profilo: uso	Plus d'un dossier de profil : utilisation de	Más de una carpeta de perfil: se usa
+More than one user profile on the	Più di un profilo utente sul	Plus d'un profil utilisateur sur le	Más de un perfil de usuario en el
+More than one Xbox 360 profile on the	Più di un profilo Xbox 360 sul	Plus d'un profil Xbox 360 sur le	Más de un perfil de Xbox 360 en el
+Moving 	Spostamento 	Déplacement 	Moviendo 
+my memory card.ps2	la mia memory card.ps2	ma carte mémoire.ps2	mi tarjeta de memoria.ps2
+Name tag	Nome	Nom	Nombre
+Needs attention	Da controllare	À vérifier	Requiere atención
+never	mai	jamais	nunca
+Never run	Mai eseguito	Jamais exécuté	Nunca ejecutado
+New version available: {0}	Nuova versione disponibile: {0}	Nouvelle version disponible : {0}	Nueva versión disponible: {0}
+Newer PC saves: 	Save più recenti sul PC: 	Sauvegardes plus récentes sur le PC : 	Partidas más recientes en el PC: 
+Newer saves on PC: 	Save più recenti sul PC: 	Sauvegardes plus récentes sur le PC : 	Partidas más recientes en el PC: 
+next to the save folder, e.g. UserData; menu.ini	accanto alla cartella dei salvataggi, es. UserData; menu.ini	à côté du dossier de sauvegardes, ex. UserData; menu.ini	junto a la carpeta de partidas, p. ej. UserData; menu.ini
+No (PS5 card)	No (card PS5)	Non (carte PS5)	No (tarjeta PS5)
+No activity yet.	Ancora nessuna attività.	Aucune activité pour l'instant.	Todavía no hay actividad.
+No analysis yet.\nChoose Sync saves, Sync RetroArch or Sync all to see a preview before any change.	Nessuna analisi ancora.\nScegli Sync salvataggi, Sync RetroArch o Sync tutto per vedere l'anteprima prima di qualsiasi modifica.	Aucune analyse pour l'instant.\nChoisissez Synchro des sauvegardes, Synchro RetroArch ou Tout synchroniser pour voir un aperçu avant toute modification.	Todavía no hay análisis.\nElige Sincronizar partidas, Sincronizar RetroArch o Sincronizar todo para ver una vista previa antes de cualquier cambio.
+No backups recorded yet.	Nessun backup registrato finora.	Aucune sauvegarde enregistrée pour l'instant.	Todavía no hay copias registradas.
+No card found	Nessuna card trovata	Aucune carte trouvée	No se encontró ninguna tarjeta
+No card on the PC: downloading the PS5 card.	Nessuna card sul PC: scarico la card del PS5.	Pas de carte sur le PC : téléchargement de la carte de la PS5.	No hay tarjeta en el PC: se descarga la de la PS5.
+No card on the PS5: uploading the PC card.	Nessuna card sul PS5: carico la card del PC.	Pas de carte sur la PS5 : envoi de la carte du PC.	No hay tarjeta en la PS5: se sube la del PC.
+No changes made.	Nessuna modifica fatta.	Aucune modification effectuée.	No se ha hecho ningún cambio.
+No differences between PC and PS5.	Nessuna differenza tra PC e PS5.	Aucune différence entre le PC et la PS5.	No hay diferencias entre PC y PS5.
+no differences between PC and PS5.	nessuna differenza tra PC e PS5.	aucune différence entre le PC et la PS5.	no hay diferencias entre PC y PS5.
+No entries yet: press Add and pick the PS5 save folder of a recomp game (e.g. /mnt/usb0/homebrew/PPSAxxxxx/saves).	Nessuna voce: premi Aggiungi e scegli la cartella dei salvataggi sul PS5 di un gioco recomp (es. /mnt/usb0/homebrew/PPSAxxxxx/saves).	Aucune entrée : appuyez sur Ajouter et choisissez le dossier de sauvegardes PS5 d'un jeu recomp (ex. /mnt/usb0/homebrew/PPSAxxxxx/saves).	Aún no hay entradas: pulsa Añadir y elige la carpeta de partidas en la PS5 de un juego recomp (p. ej. /mnt/usb0/homebrew/PPSAxxxxx/saves).
+No file matches “	Nessun file corrisponde a “	Aucun fichier ne correspond à « 	Ningún archivo coincide con “
+no FTP reply within 	nessuna risposta FTP entro 	pas de réponse FTP sous 	sin respuesta FTP en 
+No plan loaded	Nessun piano caricato	Aucun plan chargé	No hay ningún plan cargado
+No reply	Nessuna risposta	Pas de réponse	Sin respuesta
+No reply (PS5 fully off, wrong IP or different network)	Nessuna risposta (PS5 spento del tutto, IP sbagliato o rete diversa)	Pas de réponse (PS5 complètement éteinte, mauvaise IP ou autre réseau)	Sin respuesta (PS5 apagada del todo, IP errónea u otra red)
+no reply within 	nessuna risposta entro 	pas de réponse sous 	sin respuesta en 
+No save slots found for the selected profiles.	Nessuno slot trovato per i profili scelti.	Aucun emplacement trouvé pour les profils choisis.	No se encontraron ranuras para los perfiles elegidos.
+No save slots found.	Nessuno slot trovato.	Aucun emplacement trouvé.	No se encontraron ranuras.
+No sync recorded yet.	Nessuna sincronizzazione registrata finora.	Aucune synchro enregistrée pour l'instant.	Todavía no hay sincronizaciones registradas.
+No title saves found for the selected profiles.	Nessun salvataggio trovato per i profili scelti.	Aucune sauvegarde trouvée pour les profils choisis.	No se encontraron partidas para los perfiles elegidos.
+No user profile folder found on the	Nessuna cartella profilo utente trovata sul	Aucun dossier de profil utilisateur trouvé sur le	No se encontró ninguna carpeta de perfil de usuario en el
+No Xbox 360 profile (XUID) folder found on the	Nessuna cartella profilo Xbox 360 (XUID) trovata sul	Aucun dossier de profil Xbox 360 (XUID) trouvé sur le	No se encontró ninguna carpeta de perfil de Xbox 360 (XUID) en el
+None	Nessuna	Aucune	Ninguna
+not configured	non configurata	non configuré	no configurado
+Not configured · pair the PS5 once to wake it from rest mode	Non configurata · associa il PS5 una volta per poterlo accendere dalla modalità riposo	Non configurée · associez la PS5 une fois pour la réveiller du mode repos	No configurada · vincula la PS5 una vez para encenderla desde el reposo
+not found on the PS5	non trovato sul PS5	introuvable sur la PS5	no encontrado en la PS5
+Nothing is written to the PS5. Keeping the last {0} versions. Continue?	Sul PS5 non viene scritto nulla. Tengo le ultime {0} versioni. Continuare?	Rien n'est écrit sur la PS5. Les {0} dernières versions sont conservées. Continuer ?	No se escribe nada en la PS5. Se conservan las últimas {0} versiones. ¿Continuar?
+Nothing to show.	Niente da mostrare.	Rien à afficher.	Nada que mostrar.
+Nothing was changed.	Non è stato modificato nulla.	Rien n'a été modifié.	No se ha cambiado nada.
+Offline	Offline	Hors ligne	Sin conexión
+Old backup removed	Vecchio backup rimosso	Ancienne sauvegarde supprimée	Copia antigua eliminada
+On the PC:	Sul PC:	Sur le PC :	En el PC:
+On the PS5 you need:\n	Sul PS5 serve:\n	Sur la PS5 il faut :\n	En la PS5 necesitas:\n
+On the PS5:	Sul PS5:	Sur la PS5 :	En la PS5:
+Online	Online	En ligne	En línea
+online (FTP up)	online (FTP attivo)	en ligne (FTP actif)	en línea (FTP activo)
+only needed for sync or to back up a PC copy	serve solo per la sync o per fare il backup di una copia sul PC	nécessaire seulement pour la synchro ou pour sauvegarder une copie PC	solo hace falta para sincronizar o copiar una versión del PC
+only on the PC: will be copied to the PS5	solo sul PC: verrà copiato sul PS5	seulement sur le PC : sera copié sur la PS5	solo en el PC: se copiará a la PS5
+only on the PS5: will be copied to the PC	solo sul PS5: verrà copiato sul PC	seulement sur la PS5 : sera copié sur le PC	solo en la PS5: se copiará al PC
+Only one instance of RetroSync can run at a time now.	Ora può essere in esecuzione una sola istanza di RetroSync.	Une seule instance de RetroSync peut maintenant fonctionner à la fois.	Ahora solo puede ejecutarse una instancia de RetroSync a la vez.
+Open backup folder	Apri cartella backup	Ouvrir le dossier de sauvegarde	Abrir carpeta de copias
+Open backups	Apri backup	Ouvrir les sauvegardes	Abrir copias
+Open Dolphin folder	Apri cartella Dolphin	Ouvrir le dossier Dolphin	Abrir carpeta de Dolphin
+Open download page	Apri pagina di download	Ouvrir la page de téléchargement	Abrir página de descarga
+Open folder	Apri cartella	Ouvrir le dossier	Abrir carpeta
+Open Log	Apri Log	Ouvrir le journal	Abrir registro
+Open PC folder	Apri cartella PC	Ouvrir le dossier PC	Abrir carpeta del PC
+Open program folder	Apri cartella del programma	Ouvrir le dossier du programme	Abrir carpeta del programa
+Open RetroSync	Apri RetroSync	Ouvrir RetroSync	Abrir RetroSync
+Open RetroSync.settings.json	Apri RetroSync.settings.json	Ouvrir RetroSync.settings.json	Abrir RetroSync.settings.json
+Open Settings	Apri Impostazioni	Ouvrir les Paramètres	Abrir Ajustes
+Open the download page? Your settings and history are kept when you update.	Aprire la pagina di download? Impostazioni e cronologia restano quando aggiorni.	Ouvrir la page de téléchargement ? Vos paramètres et votre historique sont conservés lors de la mise à jour.	¿Abrir la página de descarga? Tus ajustes e historial se conservan al actualizar.
+opening a Remote Play session so the PS5 signs you in…	apro una sessione Riproduzione remota per far accedere il tuo utente al PS5…	ouverture d'une session Remote Play pour que la PS5 vous connecte…	abriendo una sesión de Juego remoto para que la PS5 inicie tu sesión…
+Operation in progress	Operazione in corso	Opération en cours	Operación en curso
+Or enter a wake credential	Oppure inserisci il codice di accensione	Ou saisir un code de réveil	O introduce un código de encendido
+Overview of PC, PS5 and recent syncs	Panoramica di PC, PS5 e ultime sincronizzazioni	Vue d'ensemble du PC, de la PS5 et des dernières synchros	Resumen del PC, la PS5 y las últimas sincronizaciones
+Overwrite the PC card with the PS5 one (the old one is archived). Continue?	Sovrascrivere la card del PC con quella del PS5 (la vecchia viene archiviata)? Continuare?	Écraser la carte du PC par celle de la PS5 (l'ancienne est archivée) ? Continuer ?	¿Sobrescribir la tarjeta del PC con la de la PS5 (la antigua se archiva)? ¿Continuar?
+Overwrite the PS5 card with the PC one (the old one is archived). Continue?	Sovrascrivere la card del PS5 con quella del PC (la vecchia viene archiviata)? Continuare?	Écraser la carte de la PS5 par celle du PC (l'ancienne est archivée) ? Continuer ?	¿Sobrescribir la tarjeta de la PS5 con la del PC (la antigua se archiva)? ¿Continuar?
+Pair once (recommended)	Associa una volta (consigliato)	Associer une fois (recommandé)	Vincular una vez (recomendado)
+Pair PS5	Associa PS5	Associer la PS5	Vincular PS5
+Pair the PS5 first, or enter a wake credential.	Associa prima il PS5 o inserisci un codice di accensione.	Associez d'abord la PS5 ou saisissez un code de réveil.	Vincula primero la PS5 o introduce un código de encendido.
+paired with 	associato a 	associé à 	vinculado con 
+Pairing failed	Associazione non riuscita	Échec de l'association	Error al vincular
+Pairing PS5	Associazione PS5	Association de la PS5	Vinculando la PS5
+Pairing rejected	Associazione rifiutata	Association refusée	Vinculación rechazada
+Pairing with 	Associazione con 	Association avec 	Vinculando con 
+Path to mymc.exe	Percorso di mymc.exe	Chemin de mymc.exe	Ruta de mymc.exe
+payload FTP server (e.g. ftpsrv / etaHEN)	server FTP del payload (es. ftpsrv / etaHEN)	serveur FTP du payload (ex. ftpsrv / etaHEN)	servidor FTP del payload (p. ej. ftpsrv / etaHEN)
+PC date	Data PC	Date PC	Fecha PC
+PC folder	Cartella PC	Dossier PC	Carpeta del PC
+PC newer	PC più recente	PC plus récent	PC más reciente
+PC only	Solo PC	PC uniquement	Solo PC
+PC profile (user id)	Profilo PC (id utente)	Profil PC (id utilisateur)	Perfil del PC (id de usuario)
+PC profile (XUID)	Profilo PC (XUID)	Profil PC (XUID)	Perfil del PC (XUID)
+PC ready	PC pronto	PC prêt	PC listo
+PC save folder (optional)	Cartella salvataggi sul PC (facoltativa)	Dossier de sauvegardes sur le PC (facultatif)	Carpeta de partidas en el PC (opcional)
+PC: RetroArch not found	PC: RetroArch non trovato	PC : RetroArch introuvable	PC: no se encontró RetroArch
+PCSX2 (PC) and PS5SX2 (PS5) data folders — set them in Settings › PS2	Cartelle dati di PCSX2 (PC) e PS5SX2 (PS5) — impostale in Impostazioni › PS2	Dossiers de données de PCSX2 (PC) et PS5SX2 (PS5) — à définir dans Paramètres › PS2	Carpetas de datos de PCSX2 (PC) y PS5SX2 (PS5) — configúralas en Ajustes › PS2
+PCSX2 data folder on PC	Cartella dati PCSX2 sul PC	Dossier de données PCSX2 sur le PC	Carpeta de datos de PCSX2 en el PC
+PCSX2 is open: close it before syncing, or it will rewrite the card in memory.	PCSX2 è aperto: chiudilo prima della sync, altrimenti riscrive la card dalla memoria.	PCSX2 est ouvert : fermez-le avant la synchro, sinon il réécrira la carte depuis la mémoire.	PCSX2 está abierto: ciérralo antes de sincronizar o reescribirá la tarjeta desde la memoria.
+PCSX2 is running	PCSX2 è in esecuzione	PCSX2 est en cours d'exécution	PCSX2 está en ejecución
+PCSX2 ⇄ PS5SX2 — move saves with mymc; cards are always archived first	PCSX2 ⇄ PS5SX2 — sposta i salvataggi con mymc; le card vengono sempre archiviate prima	PCSX2 ⇄ PS5SX2 — déplace les sauvegardes avec mymc ; les cartes sont toujours archivées avant	PCSX2 ⇄ PS5SX2 — mueve las partidas con mymc; las tarjetas siempre se archivan antes
+Per-emulator backup	Backup per emulatore	Sauvegarde par émulateur	Copia por emulador
+Per-save sync	Sync per salvataggio	Synchro par sauvegarde	Sincronización por partida
+platform key	chiave della piattaforma	clé de plateforme	clave de plataforma
+Playlist	Playlist	Playlists	Listas
+Playlist unreadable: 	Playlist illeggibile: 	Playlist illisible : 	Lista ilegible: 
+Porpoise User folder on PS5	Cartella User di Porpoise sul PS5	Dossier User de Porpoise sur la PS5	Carpeta User de Porpoise en la PS5
+Port must be a number between 1 and 65535.	La porta deve essere un numero tra 1 e 65535.	Le port doit être un nombre entre 1 et 65535.	El puerto debe ser un número entre 1 y 65535.
+Press Analyze to compare GameCube GCI saves	Premi Analizza per confrontare i salvataggi GameCube GCI	Appuyez sur Analyser pour comparer les sauvegardes GameCube GCI	Pulsa Analizar para comparar las partidas GameCube GCI
+Press Analyze to compare the Switch saves of Eden and ProsperoEden. Nothing is written until you press Apply.	Premi Analizza per confrontare i salvataggi Switch di Eden e ProsperoEden. Non viene scritto nulla finché non premi Applica.	Appuyez sur Analyser pour comparer les sauvegardes Switch d'Eden et ProsperoEden. Rien n'est écrit avant d'appuyer sur Appliquer.	Pulsa Analizar para comparar las partidas de Switch de Eden y ProsperoEden. No se escribe nada hasta que pulses Aplicar.
+Press Analyze to compare the Xbox 360 save slots of Xenia and PS5X360. Nothing is written until you press Apply.	Premi Analizza per confrontare gli slot Xbox 360 di Xenia e PS5X360. Non viene scritto nulla finché non premi Applica.	Appuyez sur Analyser pour comparer les emplacements Xbox 360 de Xenia et PS5X360. Rien n'est écrit avant d'appuyer sur Appliquer.	Pulsa Analizar para comparar las ranuras de Xbox 360 de Xenia y PS5X360. No se escribe nada hasta que pulses Aplicar.
+Preview	Anteprima	Aperçu	Vista previa
+Preview (dry-run on)	Anteprima (dry-run attivo)	Aperçu (simulation active)	Vista previa (simulación activa)
+PREVIEW (dry-run): analysis only	ANTEPRIMA (dry-run): solo analisi	APERÇU (simulation) : analyse uniquement	VISTA PREVIA (simulación): solo análisis
+Preview closed.	Anteprima chiusa.	Aperçu fermé.	Vista previa cerrada.
+Preview finished	Anteprima completata	Aperçu terminé	Vista previa terminada
+PREVIEW MODE: analysis only, no card is written	MODALITÀ ANTEPRIMA: solo analisi, nessuna card viene scritta	MODE APERÇU : analyse uniquement, aucune carte n'est écrite	MODO VISTA PREVIA: solo análisis, no se escribe ninguna tarjeta
+Preview only	Solo anteprima	Aperçu uniquement	Solo vista previa
+Preview ready	Anteprima pronta	Aperçu prêt	Vista previa lista
+Preview:	Anteprima:	Aperçu :	Vista previa:
+Preview: 	Anteprima: 	Aperçu : 	Vista previa: 
+Profiles are the 32-character folders inside the save folder. Device saves are not synced.	I profili sono le cartelle di 32 caratteri dentro la cartella dei salvataggi. I salvataggi di sistema non vengono sincronizzati.	Les profils sont les dossiers de 32 caractères dans le dossier de sauvegardes. Les sauvegardes de l'appareil ne sont pas synchronisées.	Los perfiles son las carpetas de 32 caracteres dentro de la carpeta de partidas. Las partidas del dispositivo no se sincronizan.
+Programs	Programmi	Programmes	Programas
+ProsperoEden save folder not found on the PS5 (start a game once in ProsperoEden to create the user)	Cartella salvataggi di ProsperoEden non trovata sul PS5 (avvia una volta un gioco in ProsperoEden per creare l'utente)	Dossier de sauvegardes ProsperoEden introuvable sur la PS5 (lancez une fois un jeu dans ProsperoEden pour créer l'utilisateur)	No se encontró la carpeta de partidas de ProsperoEden en la PS5 (inicia una vez un juego en ProsperoEden para crear el usuario)
+ProsperoEden save folder on PS5	Cartella salvataggi ProsperoEden sul PS5	Dossier de sauvegardes ProsperoEden sur la PS5	Carpeta de partidas de ProsperoEden en la PS5
+PS2 card	Card PS2	Carte PS2	Tarjeta PS2
+PS2 memory card	Memory card PS2	Carte mémoire PS2	Tarjeta de memoria PS2
+PS2 · emulator settings and saves	PS2 · impostazioni e salvataggi dell'emulatore	PS2 · paramètres et sauvegardes de l'émulateur	PS2 · ajustes y partidas del emulador
+PS2 · Memory card	PS2 · Memory card	PS2 · Carte mémoire	PS2 · Tarjeta de memoria
+PS2 · memory card	PS2 · memory card	PS2 · carte mémoire	PS2 · tarjeta de memoria
+PS5 app folder (FTP)	Cartella app PS5 (FTP)	Dossier de l'app PS5 (FTP)	Carpeta de la app PS5 (FTP)
+PS5 app root (playlists)	Radice app PS5 (playlist)	Racine de l'app PS5 (playlists)	Raíz de la app PS5 (listas)
+PS5 awake	PS5 acceso	PS5 allumée	PS5 encendida
+PS5 awake and signed in	PS5 acceso e accesso eseguito	PS5 allumée et connectée	PS5 encendida y con sesión iniciada
+PS5 awake and signed in after 	PS5 acceso e accesso eseguito dopo 	PS5 allumée et connectée après 	PS5 encendida y con sesión iniciada tras 
+PS5 awake but FTP is not answering: start the FTP payload	PS5 acceso ma l'FTP non risponde: avvia il payload FTP	PS5 allumée mais le FTP ne répond pas : lancez le payload FTP	PS5 encendida pero el FTP no responde: inicia el payload FTP
+PS5 awake · FTP down	PS5 acceso · FTP spento	PS5 allumée · FTP arrêté	PS5 encendida · FTP caído
+PS5 awake · sign-in skipped	PS5 acceso · accesso saltato	PS5 allumée · connexion ignorée	PS5 encendida · inicio de sesión omitido
+PS5 awake, FTP down	PS5 acceso, FTP spento	PS5 allumée, FTP arrêté	PS5 encendida, FTP caído
+PS5 awake, FTP up after 	PS5 acceso, FTP attivo dopo 	PS5 allumée, FTP actif après 	PS5 encendida, FTP activo tras 
+PS5 backup	Backup PS5	Sauvegarde PS5	Copia de la PS5
+PS5 backup failed	Backup PS5 non riuscito	Échec de la sauvegarde PS5	Error en la copia de la PS5
+PS5 date	Data PS5	Date PS5	Fecha PS5
+PS5 folder	Cartella PS5	Dossier PS5	Carpeta de la PS5
+PS5 in rest mode	PS5 in riposo	PS5 en repos	PS5 en reposo
+PS5 in rest mode: set up remote power-on	PS5 in riposo: configura l'accensione remota	PS5 en repos : configurez le réveil à distance	PS5 en reposo: configura el encendido remoto
+PS5 IP address	Indirizzo IP PS5	Adresse IP de la PS5	Dirección IP de la PS5
+PS5 is not responding	Il PS5 non risponde	La PS5 ne répond pas	La PS5 no responde
+PS5 mirror: PC folder	Mirror PS5: cartella PC	Miroir PS5 : dossier PC	Espejo PS5: carpeta del PC
+PS5 mirror: PS5 folder	Mirror PS5: cartella PS5	Miroir PS5 : dossier PS5	Espejo PS5: carpeta de la PS5
+PS5 newer	PS5 più recente	PS5 plus récente	PS5 más reciente
+PS5 offline	PS5 offline	PS5 hors ligne	PS5 sin conexión
+PS5 online	PS5 online	PS5 en ligne	PS5 en línea
+PS5 profile (user id)	Profilo PS5 (id utente)	Profil PS5 (id utilisateur)	Perfil de la PS5 (id de usuario)
+PS5 profile (XUID)	Profilo PS5 (XUID)	Profil PS5 (XUID)	Perfil de la PS5 (XUID)
+PS5 put into rest mode	PS5 messo a riposo	PS5 mise en repos	PS5 puesta en reposo
+PS5 Remote Play · UDP 9302 / 9295	Riproduzione remota PS5 · UDP 9302 / 9295	Remote Play PS5 · UDP 9302 / 9295	Juego remoto PS5 · UDP 9302 / 9295
+PS5 save folder	Cartella salvataggi sul PS5	Dossier de sauvegardes sur la PS5	Carpeta de partidas en la PS5
+PS5 unreachable at 	PS5 non raggiungibile su 	PS5 injoignable à 	PS5 no disponible en 
+PS5SX2 data folder on PS5	Cartella dati PS5SX2 sul PS5	Dossier de données PS5SX2 sur la PS5	Carpeta de datos de PS5SX2 en la PS5
+PS5X360 saves folder on PS5	Cartella salvataggi PS5X360 sul PS5	Dossier de sauvegardes PS5X360 sur la PS5	Carpeta de partidas de PS5X360 en la PS5
+Put the PS5 into rest mode?	Mettere il PS5 a riposo?	Mettre la PS5 en mode repos ?	¿Poner la PS5 en reposo?
+Quick actions	Azioni rapide	Actions rapides	Acciones rápidas
+Read error: 	Errore di lettura: 	Erreur de lecture : 	Error de lectura: 
+Read PS5 status over the network (rest / awake / firmware)	Leggi lo stato del PS5 via rete (riposo / acceso / firmware)	Lire l'état de la PS5 via le réseau (repos / allumée / firmware)	Leer el estado de la PS5 por red (reposo / encendida / firmware)
+reading Dolphin on the PC and Porpoise on the PS5	leggo Dolphin sul PC e Porpoise sul PS5	lecture de Dolphin sur le PC et de Porpoise sur la PS5	leyendo Dolphin en el PC y Porpoise en la PS5
+Reading slots…	Lettura degli slot…	Lecture des emplacements…	Leyendo ranuras…
+reading the saves on the PC and on the PS5	leggo i salvataggi sul PC e sul PS5	lecture des sauvegardes sur le PC et la PS5	leyendo las partidas en el PC y en la PS5
+Ready	Pronto	Prêt	Listo
+Reason	Motivo	Raison	Motivo
+Recent activity	Attività recente	Activité récente	Actividad reciente
+Recheck	Ricontrolla	Revérifier	Volver a comprobar
+Recomp and homebrew saves · renamable slots · zip backups · optional sync (beta)	Salvataggi recomp e homebrew · slot rinominabili · backup zip · sync facoltativo (beta)	Sauvegardes recomp et homebrew · emplacements renommables · sauvegardes zip · synchro facultative (bêta)	Partidas recomp y homebrew · ranuras renombrables · copias zip · sincronización opcional (beta)
+Recomp backups…	Backup recomp…	Sauvegardes recomp…	Copias recomp…
+Refresh slots	Aggiorna slot	Actualiser les emplacements	Actualizar ranuras
+Remote power-on	Accensione remota	Réveil à distance	Encendido remoto
+Remote power-on not configured	Accensione remota non configurata	Réveil à distance non configuré	Encendido remoto no configurado
+Remote power-on not configured (Settings)	Accensione remota non configurata (Impostazioni)	Réveil à distance non configuré (Paramètres)	Encendido remoto no configurado (Ajustes)
+Remove	Rimuovi	Supprimer	Quitar
+Remove "{0}" from RetroSync? Nothing is deleted on the PS5 or the PC, and existing backups stay in:	Rimuovere "{0}" da RetroSync? Non viene cancellato nulla su PS5 o PC e i backup esistenti restano in:	Retirer « {0} » de RetroSync ? Rien n'est supprimé sur la PS5 ni sur le PC, et les sauvegardes existantes restent dans :	¿Quitar "{0}" de RetroSync? No se borra nada en la PS5 ni en el PC y las copias existentes se quedan en:
+Remove entry?	Rimuovere la voce?	Retirer l'entrée ?	¿Quitar la entrada?
+Remove image	Rimuovi immagine	Retirer l'image	Quitar imagen
+Rename slot	Rinomina slot	Renommer l'emplacement	Renombrar ranura
+Rest	Riposo	Repos	Reposo
+Rest mode	Metti a riposo	Mode repos	Modo reposo
+Rest mode failed	Messa a riposo non riuscita	Échec de la mise en repos	Error al poner en reposo
+Rest mode not confirmed	Riposo non confermato	Repos non confirmé	Reposo no confirmado
+Restart now	Riavvia ora	Redémarrer maintenant	Reiniciar ahora
+Restart RetroSync now to show every page in the new language?	Riavviare RetroSync ora per mostrare tutte le pagine nella nuova lingua?	Redémarrer RetroSync maintenant pour afficher toutes les pages dans la nouvelle langue ?	¿Reiniciar RetroSync ahora para mostrar todas las páginas en el nuevo idioma?
+Restart RetroSync when the current operation has finished.	Riavvia RetroSync quando l'operazione in corso è terminata.	Redémarrez RetroSync une fois l'opération en cours terminée.	Reinicia RetroSync cuando termine la operación en curso.
+Result	Risultato	Résultat	Resultado
+RetroArch already aligned	RetroArch già allineato	RetroArch déjà aligné	RetroArch ya sincronizado
+RetroArch config	Config RetroArch	Config RetroArch	Config de RetroArch
+RetroArch folder on PC	Cartella RetroArch sul PC	Dossier RetroArch sur le PC	Carpeta de RetroArch en el PC
+RetroArch folder on PS5 (FTP)	Cartella RetroArch PS5 (FTP)	Dossier RetroArch sur la PS5 (FTP)	Carpeta de RetroArch en la PS5 (FTP)
+RetroArch is open on the PC: close it before syncing, or it will rewrite the config on exit.	RetroArch è aperto sul PC: chiudilo prima della sync, altrimenti riscrive la configurazione all'uscita.	RetroArch est ouvert sur le PC : fermez-le avant la synchro, sinon il réécrira la configuration en quittant.	RetroArch está abierto en el PC: ciérralo antes de sincronizar o reescribirá la configuración al salir.
+RetroArch is running	RetroArch è in esecuzione	RetroArch est en cours d'exécution	RetroArch está en ejecución
+retroarch.cfg key filters, exclusions, path mappings and mirror: editable in the settings file.	filtri chiavi di retroarch.cfg, esclusioni, mappature percorsi e mirror: modificabili nel file delle impostazioni.	filtres de clés retroarch.cfg, exclusions, correspondances de chemins et miroir : modifiables dans le fichier de paramètres.	filtros de claves de retroarch.cfg, exclusiones, asignaciones de rutas y espejo: editables en el archivo de ajustes.
+RetroSync is still running in the notification area.	RetroSync resta attivo nell'area di notifica.	RetroSync continue de fonctionner dans la zone de notification.	RetroSync sigue activo en el área de notificación.
+RetroSync sends a small payload that reads the Account ID and PIN, then pairs by itself — nothing to type.	RetroSync invia un piccolo payload che legge Account ID e PIN, poi associa da solo — niente da digitare.	RetroSync envoie un petit payload qui lit l'Account ID et le PIN, puis associe tout seul — rien à saisir.	RetroSync envía un pequeño payload que lee el Account ID y el PIN y vincula solo — no hay que escribir nada.
+RetroSync {0} is available (you have {1}).	È disponibile RetroSync {0} (hai la {1}).	RetroSync {0} est disponible (vous avez la {1}).	RetroSync {0} está disponible (tienes la {1}).
+RetroSync — PS2 memory card	RetroSync — memory card PS2	RetroSync — carte mémoire PS2	RetroSync — tarjeta de memoria PS2
+Run now	Esegui ora	Exécuter maintenant	Ejecutar ahora
+Running	In esecuzione	En cours	En ejecución
+same name as 	stesso nome di 	même nom que 	mismo nombre que 
+Save	Salva	Enregistrer	Guardar
+save already on the PS5 in 	salvataggio già sul PS5 in 	sauvegarde déjà sur la PS5 dans 	partida ya en la PS5 en 
+Save folder not found on the PS5	Cartella salvataggi non trovata sul PS5	Dossier de sauvegardes introuvable sur la PS5	No se encontró la carpeta de partidas en la PS5
+Save open games first: the current game is suspended or closed as with PS button › Power › Rest Mode.\n\n	Salva prima le partite aperte: il gioco corrente viene sospeso o chiuso come con tasto PS › Spegnimento › Modalità riposo.\n\n	Enregistrez d'abord les parties en cours : le jeu actuel est suspendu ou fermé comme avec bouton PS › Alimentation › Mode repos.\n\n	Guarda antes las partidas abiertas: el juego actual se suspende o se cierra como con botón PS › Apagado › Modo reposo.\n\n
+Saves	Salvataggi	Sauvegardes	Partidas
+Saves and states	Salvataggi e stati	Sauvegardes et états	Partidas y estados
+saves synced with mymc	salvataggi sincronizzati con mymc	sauvegardes synchronisées avec mymc	partidas sincronizadas con mymc
+saves, headers and profiles (.gpd) — Xenia (PC) and PS5X360 (PS5)	salvataggi, header e profili (.gpd) — Xenia (PC) e PS5X360 (PS5)	sauvegardes, en-têtes et profils (.gpd) — Xenia (PC) et PS5X360 (PS5)	partidas, cabeceras y perfiles (.gpd) — Xenia (PC) y PS5X360 (PS5)
+saves, states, config and retroarch.cfg — PC and PS5	salvataggi, stati, config e retroarch.cfg — PC e PS5	sauvegardes, états, config et retroarch.cfg — PC et PS5	partidas, estados, config y retroarch.cfg — PC y PS5
+Savestates are never synced: different Dolphin builds cannot load each other's states.	I savestate non vengono mai sincronizzati: build diverse di Dolphin non leggono gli stati l'una dell'altra.	Les savestates ne sont jamais synchronisés : des versions différentes de Dolphin ne lisent pas les états des autres.	Los estados guardados nunca se sincronizan: versiones distintas de Dolphin no pueden cargar los estados de otras.
+Scheduling	Pianificazione	Planification	Programación
+Scheduling failed	Pianificazione non riuscita	Échec de la planification	Error en la programación
+sending the command to 	invio il comando a 	envoi de la commande à 	enviando el comando a 
+sending the signal to 	invio il segnale a 	envoi du signal à 	enviando la señal a 
+Settings	Impostazioni	Paramètres	Ajustes
+Settings unreadable (	Impostazioni illeggibili (	Paramètres illisibles (	Ajustes ilegibles (
+Shader	Shader	Shaders	Shaders
+shared keys identical (	chiavi condivise identiche (	clés partagées identiques (	claves compartidas idénticas (
+Shared keys in common: 	Chiavi condivise in comune: 	Clés partagées en commun : 	Claves compartidas en común: 
+Show rest mode notice	Mostra l'avviso della modalità riposo	Afficher l'avertissement du mode repos	Mostrar el aviso del modo reposo
+signal sent to 	segnale inviato a 	signal envoyé à 	señal enviada a 
+Size	Dimensione	Taille	Tamaño
+Skip this file	Salta questo file	Ignorer ce fichier	Omitir este archivo
+Skip this version	Salta questa versione	Ignorer cette version	Omitir esta versión
+skip this version	salta questa versione	ignorer cette version	omitir esta versión
+Slot	Slot	Emplacement	Ranura
+Slot depth	Profondità slot	Profondeur des emplacements	Profundidad de ranuras
+Slot depth (folders mode)	Profondità slot (modalità cartelle)	Profondeur des emplacements (mode dossiers)	Profundidad de ranuras (modo carpetas)
+Slot depth must be between 1 and 6.	La profondità degli slot deve essere tra 1 e 6.	La profondeur des emplacements doit être comprise entre 1 et 6.	La profundidad de ranuras debe estar entre 1 y 6.
+Slots	Slot	Emplacements	Ranuras
+Slots refreshed	Slot aggiornati	Emplacements actualisés	Ranuras actualizadas
+Some saves differ but have the same date: choose which card to keep.	Alcuni salvataggi sono diversi ma hanno la stessa data: scegli quale card tenere.	Certaines sauvegardes diffèrent mais ont la même date : choisissez quelle carte garder.	Algunas partidas son distintas pero tienen la misma fecha: elige qué tarjeta conservar.
+Something went wrong	Qualcosa è andato storto	Une erreur s'est produite	Algo salió mal
+soon	in arrivo	bientôt	pronto
+soon · v2.1	presto · v2.1	bientôt · v2.1	pronto · v2.1
+Start PS5 backup	Avvia backup PS5	Lancer la sauvegarde PS5	Iniciar copia de la PS5
+Start the FTP payload	Avvia il payload FTP	Lancez le payload FTP	Inicia el payload FTP
+Start with Windows (this exe, hidden in the tray)	Avvia con Windows (questo exe, nascosto nell'area di notifica)	Démarrer avec Windows (cet exe, masqué dans la zone de notification)	Iniciar con Windows (este exe, oculto en el área de notificación)
+Status check every (s)	Controllo stato ogni (s)	Vérifier l'état toutes les (s)	Comprobar el estado cada (s)
+Status check must be between 0 (never) and 3600 seconds.	Il controllo stato deve essere tra 0 (mai) e 3600 secondi.	La vérification de l'état doit être comprise entre 0 (jamais) et 3600 secondes.	La comprobación de estado debe estar entre 0 (nunca) y 3600 segundos.
+Stop syncing "	Smetti di sincronizzare "	Arrêter de synchroniser « 	Dejar de sincronizar "
+Support RetroSync (GitHub Sponsors)	Sostieni RetroSync (GitHub Sponsors)	Soutenir RetroSync (GitHub Sponsors)	Apoya RetroSync (GitHub Sponsors)
+Switch saves…	Salvataggi Switch…	Sauvegardes Switch…	Partidas de Switch…
+Sync	Sincronizza	Synchro	Sincronizar
+Sync 	Sync 	Synchro 	Sincronizar 
+Sync all	Sync tutto	Tout synchroniser	Sincronizar todo
+Sync all…	Sync tutto…	Tout synchroniser…	Sincronizar todo…
+Sync completed	Sync completata	Synchro terminée	Sincronización completada
+Sync completed, backup in 	Sync completata, backup in 	Synchro terminée, sauvegarde dans 	Sincronización completada, copia en 
+Sync completed. Run a new analysis to re-check.	Sync completata. Avvia una nuova analisi per ricontrollare.	Synchro terminée. Lancez une nouvelle analyse pour revérifier.	Sincronización completada. Haz un nuevo análisis para volver a comprobar.
+Sync finished with errors: see Log.	Sync terminata con errori: vedi Registro.	Synchro terminée avec des erreurs : voir le Journal.	Sincronización terminada con errores: consulta el Registro.
+Sync GameCube saves (GCI folder: GC/<region>/Card A)	Sincronizza salvataggi GameCube (cartella GCI: GC/<regione>/Card A)	Synchroniser les sauvegardes GameCube (dossier GCI : GC/<région>/Card A)	Sincronizar partidas de GameCube (carpeta GCI: GC/<región>/Card A)
+Sync needs the PC save folder.	La sync richiede la cartella salvataggi del PC.	La synchro nécessite le dossier de sauvegardes du PC.	La sincronización necesita la carpeta de partidas del PC.
+Sync RetroArch	Sync RetroArch	Synchro RetroArch	Sincronizar RetroArch
+Sync saves	Sync salvataggi	Synchro des sauvegardes	Sincronizar partidas
+Sync saves, Sync RetroArch or Sync all: you always get a preview before any change.	Sync salvataggi, Sync RetroArch o Sync tutto: vedi sempre un'anteprima prima di qualsiasi modifica.	Synchro des sauvegardes, Synchro RetroArch ou Tout synchroniser : vous voyez toujours un aperçu avant toute modification.	Sincronizar partidas, Sincronizar RetroArch o Sincronizar todo: siempre ves una vista previa antes de cualquier cambio.
+Sync saves…	Sincronizza salvataggi…	Synchro des sauvegardes…	Sincronizar partidas…
+Sync Wii save data (Wii/title/.../data)	Sincronizza i dati di salvataggio Wii (Wii/title/.../data)	Synchroniser les données de sauvegarde Wii (Wii/title/.../data)	Sincronizar datos de partidas de Wii (Wii/title/.../data)
+Sync with the PC folder (beta) — off = backup only	Sincronizza con la cartella del PC (beta) — spento = solo backup	Synchroniser avec le dossier du PC (bêta) — désactivé = sauvegarde uniquement	Sincronizar con la carpeta del PC (beta) — desactivado = solo copia
+Syncing…	Sincronizzazione in corso…	Synchronisation…	Sincronizando…
+Task created.	Attività creata.	Tâche créée.	Tarea creada.
+Test connection	Prova connessione	Tester la connexion	Probar conexión
+Test wake	Prova accensione	Tester le réveil	Probar encendido
+tested with Dolphin (PC) and Porpoise (PS5)	provato con Dolphin (PC) e Porpoise (PS5)	testé avec Dolphin (PC) et Porpoise (PS5)	probado con Dolphin (PC) y Porpoise (PS5)
+The card is on neither the PC nor the PS5.	La card non è né sul PC né sul PS5.	La carte n'est ni sur le PC ni sur la PS5.	La tarjeta no está ni en el PC ni en la PS5.
+the command was sent but the PS5 still answers — check the notifications on the PS5	il comando è stato inviato ma il PS5 risponde ancora — controlla le notifiche sul PS5	la commande a été envoyée mais la PS5 répond encore — vérifiez les notifications sur la PS5	el comando se envió pero la PS5 sigue respondiendo — revisa las notificaciones en la PS5
+The emulator folders are used by Backup › PS2 emulator settings and saves (settings, memory cards, per-game settings, cheats).	Le cartelle degli emulatori sono usate da Backup › PS2 impostazioni e salvataggi dell'emulatore (impostazioni, memory card, config per gioco, cheat).	Les dossiers des émulateurs sont utilisés par Sauvegarde › PS2 paramètres et sauvegardes de l'émulateur (paramètres, cartes mémoire, réglages par jeu, codes de triche).	Las carpetas de los emuladores las usa Copia › PS2 ajustes y partidas del emulador (ajustes, tarjetas de memoria, ajustes por juego, trucos).
+The PC changed since the last sync, the PS5 did not.	Il PC è cambiato dall'ultima sync, il PS5 no.	Le PC a changé depuis la dernière synchro, pas la PS5.	El PC ha cambiado desde la última sincronización; la PS5 no.
+The PC now has the PS5 card.	Ora il PC ha la card del PS5.	Le PC a maintenant la carte de la PS5.	El PC ya tiene la tarjeta de la PS5.
+The PS5 changed since the last sync, the PC did not.	Il PS5 è cambiato dall'ultima sync, il PC no.	La PS5 a changé depuis la dernière synchro, pas le PC.	La PS5 ha cambiado desde la última sincronización; el PC no.
+The PS5 must be on, with your user signed in, Remote Play enabled and the ELF loader listening on port 9021 (jailbreak started). 	Il PS5 deve essere acceso, con il tuo utente connesso, Riproduzione remota attiva e l'ELF loader in ascolto sulla porta 9021 (jailbreak avviato). 	La PS5 doit être allumée, avec votre utilisateur connecté, Remote Play activé et l'ELF loader à l'écoute sur le port 9021 (jailbreak lancé). 	La PS5 debe estar encendida, con tu usuario conectado, Juego remoto activado y el ELF loader escuchando en el puerto 9021 (jailbreak iniciado). 
+The PS5 now has the PC card.	Ora il PS5 ha la card del PC.	La PS5 a maintenant la carte du PC.	La PS5 ya tiene la tarjeta del PC.
+The PS5 save folder must be an absolute path, e.g. /mnt/usb0/homebrew/PPSAxxxxx/saves or /data/homebrew/PPSAxxxxx/saves.	La cartella salvataggi del PS5 deve essere un percorso assoluto, es. /mnt/usb0/homebrew/PPSAxxxxx/saves o /data/homebrew/PPSAxxxxx/saves.	Le dossier de sauvegardes PS5 doit être un chemin absolu, ex. /mnt/usb0/homebrew/PPSAxxxxx/saves ou /data/homebrew/PPSAxxxxx/saves.	La carpeta de partidas de la PS5 debe ser una ruta absoluta, p. ej. /mnt/usb0/homebrew/PPSAxxxxx/saves o /data/homebrew/PPSAxxxxx/saves.
+The PS5 will return to rest about 5 minutes after a network wake if nobody signs in.	Il PS5 torna a riposo circa 5 minuti dopo un risveglio di rete se nessuno accede.	La PS5 repassera en repos environ 5 minutes après un réveil réseau si personne ne se connecte.	La PS5 volverá al reposo unos 5 minutos después de un encendido por red si nadie inicia sesión.
+The two files are identical.	I due file sono identici.	Les deux fichiers sont identiques.	Los dos archivos son idénticos.
+The wake credential must be a decimal number (user-credential) or the hex PS5-RegistKey.	Il codice di accensione deve essere un numero decimale (user-credential) o la PS5-RegistKey esadecimale.	Le code de réveil doit être un nombre décimal (user-credential) ou la PS5-RegistKey hexadécimale.	El código de encendido debe ser un número decimal (user-credential) o la PS5-RegistKey hexadecimal.
+There is no automatic exclusion for this item: edit RetroSync.settings.json.	Non c'è esclusione automatica per questa voce: modifica RetroSync.settings.json.	Il n'y a pas d'exclusion automatique pour cet élément : modifiez RetroSync.settings.json.	No hay exclusión automática para este elemento: edita RetroSync.settings.json.
+Time	Ora	Heure	Hora
+Timestamps too close	Orari troppo vicini	Horodatages trop proches	Marcas de tiempo demasiado cercanas
+Title	Titolo	Titre	Título
+To wake the PS5 from here you need a one-time Remote Play pairing (the “Pair PS5” button) or a wake credential.\n\nOpen Settings › Remote power-on?	Per accendere il PS5 da qui serve un'associazione Riproduzione remota una tantum (pulsante “Associa PS5”) o un codice di accensione.\n\nAprire Impostazioni › Accensione remota?	Pour réveiller la PS5 d'ici, il faut une association Remote Play unique (bouton « Associer la PS5 ») ou un code de réveil.\n\nOuvrir Paramètres › Réveil à distance ?	Para encender la PS5 desde aquí necesitas una vinculación de Juego remoto única (botón “Vincular PS5”) o un código de encendido.\n\n¿Abrir Ajustes › Encendido remoto?
+Total 	Totale 	Total 	Total 
+Transferred	Trasferiti	Transférés	Transferidos
+Type	Tipo	Type	Tipo
+Unavailable	Non disponibile	Indisponible	No disponible
+unknown core: do not know where to put it on the PC	core sconosciuto: non so dove metterlo sul PC	cœur inconnu : emplacement sur le PC inconnu	núcleo desconocido: no sé dónde ponerlo en el PC
+unknown core: do not know which PS5 folder to use (see GameCoreOverrides)	core sconosciuto: non so quale cartella PS5 usare (vedi GameCoreOverrides)	cœur inconnu : dossier PS5 inconnu (voir GameCoreOverrides)	núcleo desconocido: no sé qué carpeta de la PS5 usar (ver GameCoreOverrides)
+Update available	Aggiornamento disponibile	Mise à jour disponible	Actualización disponible
+Updates	Aggiornamenti	Mises à jour	Actualizaciones
+Use /data (internal)	Usa /data (interno)	Utiliser /data (interne)	Usar /data (interno)
+Use /mnt/usb0 (external drive)	Usa /mnt/usb0 (disco esterno)	Utiliser /mnt/usb0 (disque externe)	Usar /mnt/usb0 (disco externo)
+user saves — Eden (PC) and ProsperoEden (PS5)	salvataggi utente — Eden (PC) e ProsperoEden (PS5)	sauvegardes utilisateur — Eden (PC) et ProsperoEden (PS5)	partidas de usuario — Eden (PC) y ProsperoEden (PS5)
+Versions per emulator	Versioni per emulatore	Versions par émulateur	Versiones por emulador
+Versions per emulator must be at least 1.	Le versioni per emulatore devono essere almeno 1.	Il faut au moins 1 version par émulateur.	Las versiones por emulador deben ser al menos 1.
+Wait after FTP (s)	Attesa dopo l'FTP (s)	Attente après le FTP (s)	Espera tras el FTP (s)
+Wait after FTP must be between 0 and 300 seconds.	L'attesa dopo l'FTP deve essere tra 0 e 300 secondi.	L'attente après le FTP doit être comprise entre 0 et 300 secondes.	La espera tras el FTP debe estar entre 0 y 300 segundos.
+Wake	Accensione	Réveiller	Encender
+Wake & sign in	Sveglia e accedi	Réveiller et connecter	Encender e iniciar sesión
+Wake and sync	Accendi e sincronizza	Réveiller et synchroniser	Encender y sincronizar
+Wake failed	Accensione non riuscita	Échec du réveil	Error al encender
+Wake not configured	Accensione non configurata	Réveil non configuré	Encendido no configurado
+Wake only	Solo accendi	Réveil uniquement	Solo encender
+Wake PS5	Accendi PS5	Réveiller la PS5	Encender PS5
+Wake the PS5 first (--wake)	Accendi prima il PS5 (--wake)	Réveiller d'abord la PS5 (--wake)	Encender antes la PS5 (--wake)
+Warning: rest mode can be unstable on jailbroken consoles — the jailbreak (and FTP) may not come back after wake, and some firmwares have crashed on the rest transition. Prefer leaving the PS5 awake unless you need rest mode. This is never done automatically after a sync.	Attenzione: la modalità riposo può essere instabile sulle console con jailbreak — il jailbreak (e l'FTP) potrebbe non tornare dopo il risveglio e alcuni firmware sono andati in crash nel passaggio a riposo. Meglio lasciare il PS5 acceso se non ti serve il riposo. Non viene mai fatto in automatico dopo una sync.	Attention : le mode repos peut être instable sur les consoles jailbreakées — le jailbreak (et le FTP) peut ne pas revenir après le réveil, et certains firmwares ont planté lors du passage en repos. Préférez laisser la PS5 allumée sauf si vous avez besoin du mode repos. Ce n'est jamais fait automatiquement après une synchro.	Atención: el modo reposo puede ser inestable en consolas con jailbreak — el jailbreak (y el FTP) puede no volver tras encender, y algunos firmwares se han bloqueado al pasar a reposo. Mejor deja la PS5 encendida salvo que necesites el reposo. Nunca se hace automáticamente tras una sincronización.
+whole card copied	card intera copiata	carte entière copiée	tarjeta entera copiada
+whole game	gioco intero	jeu entier	juego entero
+Will copy 	Copierò 	Copie prévue : 	Se copiará 
+Windows Task Scheduler · 	Utilità di pianificazione di Windows · 	Planificateur de tâches Windows · 	Programador de tareas de Windows · 
+Write the destination profile into copied headers	Scrivi il profilo di destinazione negli header copiati	Écrire le profil de destination dans les en-têtes copiés	Escribir el perfil de destino en las cabeceras copiadas
+Wrong or expired PIN	PIN errato o scaduto	Code PIN erroné ou expiré	PIN incorrecto o caducado
+Xbox 360 content folder on the PC not found	Cartella content di Xbox 360 sul PC non trovata	Dossier content Xbox 360 introuvable sur le PC	No se encontró la carpeta content de Xbox 360 en el PC
+Xbox 360 layout	Struttura Xbox 360	Structure Xbox 360	Estructura Xbox 360
+Xbox 360 saves…	Salvataggi Xbox 360…	Sauvegardes Xbox 360…	Partidas de Xbox 360…
+Xenia (PC) ⇄ PS5X360 (PS5) · save slot + header together · profiles (.gpd) backup only	Xenia (PC) ⇄ PS5X360 (PS5) · slot di salvataggio + header insieme · profili (.gpd) solo backup	Xenia (PC) ⇄ PS5X360 (PS5) · emplacement + en-tête ensemble · profils (.gpd) sauvegarde uniquement	Xenia (PC) ⇄ PS5X360 (PS5) · ranura + cabecera juntas · perfiles (.gpd) solo copia
+Xenia content folder on PC	Cartella content di Xenia sul PC	Dossier content de Xenia sur le PC	Carpeta content de Xenia en el PC
+Yes (PC card)	Sì (card PC)	Oui (carte PC)	Sí (tarjeta PC)
+You have the latest version ({0}).	Hai già l'ultima versione ({0}).	Vous avez la dernière version ({0}).	Ya tienes la última versión ({0}).
+{0} newer save(s) on the PC ({1}). Nothing newer on the PS5.	{0} salvataggi più recenti sul PC ({1}). Niente di più recente sul PS5.	{0} sauvegarde(s) plus récente(s) sur le PC ({1}). Rien de plus récent sur la PS5.	{0} partida(s) más reciente(s) en el PC ({1}). Nada más reciente en la PS5.
+{0} newer save(s) on the PS5 ({1}). Nothing newer on the PC.	{0} salvataggi più recenti sul PS5 ({1}). Niente di più recente sul PC.	{0} sauvegarde(s) plus récente(s) sur la PS5 ({1}). Rien de plus récent sur le PC.	{0} partida(s) más reciente(s) en la PS5 ({1}). Nada más reciente en el PC.
+{0} save(s) synced. Run Analyze again to re-check.	{0} salvataggi sincronizzati. Premi di nuovo Analizza per ricontrollare.	{0} sauvegarde(s) synchronisée(s). Relancez Analyser pour revérifier.	{0} partida(s) sincronizada(s). Vuelve a pulsar Analizar para comprobar.
+{0} save(s) to sync	{0} salvataggi da sincronizzare	{0} sauvegarde(s) à synchroniser	{0} partida(s) por sincronizar
+{0} slot(s)	{0} slot	{0} emplacement(s)	{0} ranura(s)
+{0} to decide	{0} da decidere	{0} à décider	{0} por decidir
+{0} to the PS5, {1} to the PC	{0} verso il PS5, {1} verso il PC	{0} vers la PS5, {1} vers le PC	{0} a la PS5, {1} al PC
+{0} to the PS5, {1} to the PC, {2} identical	{0} verso il PS5, {1} verso il PC, {2} identici	{0} vers la PS5, {1} vers le PC, {2} identiques	{0} a la PS5, {1} al PC, {2} idénticos

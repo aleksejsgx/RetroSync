@@ -28,6 +28,10 @@ namespace RetroSync
         Toggle useDdp, signInAfterWake, keepAwake, restNotice;
         Label wakeResult, connResult, agentStatus;
         Segmented langSeg;
+        DarkTextField ps2PcEmu, ps2PsEmu, edenPc, edenPs5, edenPcProf, edenPsProf, xPc, xPs5, xPcProf, xPsProf;
+        Toggle xRewrite, checkUpd;
+        Label updResult;
+        DarkButton updBtn;
         DarkButton pairBtn, restBtn, probeBtn, testWakeBtn, connBtn;
 
         public SettingsPage(MainWindow w) : base(w, "settings", "Settings")
@@ -76,7 +80,7 @@ namespace RetroSync
         void Build()
         {
             int y;
-            var c = Card("Connection PS5", "server FTP del payload (es. ftpsrv / etaHEN)");
+            var c = Card("Connection PS5", "payload FTP server (e.g. ftpsrv / etaHEN)");
             y = 50;
             host = Row(c, ref y, "PS5 IP address", "192.168.1.50", false, 220);
             port = Row(c, ref y, "FTP port", "2121", false, 100);
@@ -92,19 +96,22 @@ namespace RetroSync
             c = Card("RetroArch");
             y = 50;
             pcRoot = Row(c, ref y, "RetroArch folder on PC"); Folder(pcRoot);
-            psRoot = Row(c, ref y, "RetroArch folder the PS5 (FTP)", "/data/homebrew/RetroArch");
-            psApp = Row(c, ref y, "Radice app PS5 (playlist)", "/app0");
+            psRoot = Row(c, ref y, "RetroArch folder on PS5 (FTP)", "/data/homebrew/RetroArch");
+            psApp = Row(c, ref y, "PS5 app root (playlists)", "/app0");
             c.Height = y + 8;
 
             c = Card("PS2 \u00B7 memory card");
             y = 50;
             ps2Local = Row(c, ref y, "Memory card folder on PC"); Folder(ps2Local);
             ps2Card = Row(c, ref y, "Card name");
-            ps2Remote = Row(c, ref y, "Memory card folder the PS5", "/data/PCSX2");
+            ps2Remote = Row(c, ref y, "Memory card folder on PS5", "/data/PCSX2");
             mymc = Row(c, ref y, "Path to mymc.exe");
-            mymc.AddBrowse(() => { using (var d = new OpenFileDialog { Filter = "Programmi|*.exe", FileName = mymc.Text }) if (d.ShowDialog(FindForm()) == DialogResult.OK) mymc.Text = d.FileName; });
-            ps2InSave = Ui.Add(c, new Toggle("Includi la card PS2 in \u201CSync saves\u201D", true), 240, y + 2);
-            c.Height = y + 42;
+            mymc.AddBrowse(() => { using (var d = new OpenFileDialog { Filter = Lang.T("Programs") + "|*.exe", FileName = mymc.Text }) if (d.ShowDialog(FindForm()) == DialogResult.OK) mymc.Text = d.FileName; });
+            ps2InSave = Ui.Add(c, new Toggle("Include the PS2 card in \u201CSync saves\u201D", true), 240, y + 2); y += 40;
+            ps2PcEmu = Row(c, ref y, "PCSX2 data folder on PC", @"e.g. Documents\PCSX2 (backup only)"); Folder(ps2PcEmu);
+            ps2PsEmu = Row(c, ref y, "PS5SX2 data folder on PS5", "e.g. /data/PCSX2 (backup only)");
+            Ui.Label(c, "The emulator folders are used by Backup \u203A PS2 emulator settings and saves (settings, memory cards, per-game settings, cheats).", Theme.F12, Theme.Muted, 240, y, 620, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            c.Height = y + 34;
 
             c = Card("GameCube / Wii \u00B7 Dolphin \u21C4 Porpoise", "tested with Dolphin (PC) and Porpoise (PS5)");
             y = 50;
@@ -114,6 +121,25 @@ namespace RetroSync
             dolWii = Ui.Add(c, new Toggle("Sync Wii save data (Wii/title/.../data)", false), 240, y + 2); y += 34;
             dolInSave = Ui.Add(c, new Toggle("Include Dolphin in the command-line preview (--dry-run)", false), 240, y + 2); y += 34;
             Ui.Label(c, "Savestates are never synced: different Dolphin builds cannot load each other's states.", Theme.F12, Theme.Muted, 240, y, 620, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            c.Height = y + 34;
+
+            c = Card("Switch \u00B7 Eden \u21C4 ProsperoEden", "beta \u00B7 tested with Eden (PC) and ProsperoEden (PS5)");
+            y = 50;
+            edenPc = Row(c, ref y, "Eden save folder on PC", @"e.g. <Eden>\user\nand\user\save\0000000000000000"); Folder(edenPc);
+            edenPs5 = Row(c, ref y, "ProsperoEden save folder on PS5", "/data/prosperoeden/user/nand/user/save/0000000000000000");
+            edenPcProf = Row(c, ref y, "PC profile (user id)", "empty = the only profile found", false, 380);
+            edenPsProf = Row(c, ref y, "PS5 profile (user id)", "empty = the only profile found", false, 380);
+            Ui.Label(c, "Profiles are the 32-character folders inside the save folder. Device saves are not synced.", Theme.F12, Theme.Muted, 240, y, 620, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            c.Height = y + 34;
+
+            c = Card("Xbox 360 \u00B7 Xenia \u21C4 PS5X360", "beta \u00B7 tested with Xenia Canary (PC) and PS5X360 (PS5)");
+            y = 50;
+            xPc = Row(c, ref y, "Xenia content folder on PC", @"e.g. <Xenia>\content (see 'Content root' in xenia.log)"); Folder(xPc);
+            xPs5 = Row(c, ref y, "PS5X360 saves folder on PS5", "/data/homebrew/PPSA50011/saves");
+            xPcProf = Row(c, ref y, "PC profile (XUID)", "empty = the only profile found", false, 380);
+            xPsProf = Row(c, ref y, "PS5 profile (XUID)", "empty = the only profile found", false, 380);
+            xRewrite = Ui.Add(c, new Toggle("Write the destination profile into copied headers", true), 240, y + 2); y += 34;
+            Ui.Label(c, "Each save slot is copied together with its header. Profile data (.gpd, achievements) is only backed up.", Theme.F12, Theme.Muted, 240, y, 620, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             c.Height = y + 34;
 
             c = Card("Backup");
@@ -186,9 +212,22 @@ namespace RetroSync
             y = 48;
             Ui.Label(c, "Language / Lingua", Theme.F13, Theme.TextSoft, 18, y + 7, 220, 20);
             langSeg = new Segmented();
-            langSeg.Add("English", Ico.Gear); langSeg.Add("Italiano", Ico.Gear);
+            foreach (var n in Lang.Names) langSeg.Add(n, Ico.Gear);
             langSeg.ItemClicked += i => langSeg.SelectedIndex = i;
             Ui.Add(c, langSeg, 240, y); y += 44;
+            Ui.Label(c, "Updates", Theme.F13, Theme.TextSoft, 18, y + 4, 220, 20);
+            checkUpd = Ui.Add(c, new Toggle("Check GitHub for a newer version at start (once a day)", true), 240, y + 2); y += 34;
+            updBtn = Ui.Add(c, new DarkButton("Check for updates now", BtnKind.Normal, Ico.Download, true), 240, y);
+            updBtn.Click += (s, e) => W.CheckForUpdates(true, r => { if (updResult != null) updResult.Text = r; });
+            updResult = Ui.Label(c, "", Theme.F125, Theme.Muted, 250 + updBtn.Width, y + 5, 420, 20);
+            updResult.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            y += 40;
+            if (Program.SponsorsEnabled)
+            {
+                var sp = Ui.Add(c, new DarkButton("Support RetroSync (GitHub Sponsors)", BtnKind.Normal, Ico.Link, true), 240, y);
+                sp.Click += (s, e) => { try { Process.Start(Program.SponsorsUrl); } catch { } };
+                y += 40;
+            }
 
             autoStart = Ui.Add(c, new Toggle(Lang.T("Start with Windows (this exe, hidden in the tray)", "Avvia con Windows (questo exe, nascosto nell'area di notifica)"), false), 240, y + 2); y += 34;
             toTray = Ui.Add(c, new Toggle(Lang.T("Minimize / close to the notification area (tray icon)", "Riduci / chiudi nell'area di notifica (icona)"), false), 240, y + 2); y += 40;
@@ -249,6 +288,14 @@ namespace RetroSync
             dolPc.Text = d.PcUserDir; dolPs5.Text = d.Ps5UserDir;
             dolGc.SetSilently(d.SyncGc); dolWii.SetSilently(d.SyncWii); dolInSave.SetSilently(d.IncludeInSyncSave);
             autoStart.SetSilently(Autostart.IsEnabled()); toTray.SetSilently(s.Ui.MinimizeToTray);
+            langSeg.SelectedIndex = Lang.IndexOf(s.Ui.Language);
+            checkUpd.SetSilently(s.Ui.CheckForUpdates);
+            ps2PcEmu.Text = s.Ps2.PcEmuDir ?? ""; ps2PsEmu.Text = s.Ps2.Ps5EmuDir ?? "";
+            var ed = s.Eden ?? new EdenSettings();
+            edenPc.Text = ed.PcSaveRoot; edenPs5.Text = ed.Ps5SaveRoot; edenPcProf.Text = ed.PcProfile; edenPsProf.Text = ed.Ps5Profile;
+            var xb = s.Xbox360 ?? new X360Settings();
+            xPc.Text = xb.PcContentRoot; xPs5.Text = xb.Ps5SavesRoot; xPcProf.Text = xb.PcProfile; xPsProf.Text = xb.Ps5Profile;
+            xRewrite.SetSilently(xb.RewriteHeaderProfile);
             wakeCard.Invalidate();
             RefreshAgentStatus();
         }
@@ -288,16 +335,36 @@ namespace RetroSync
             s.Dolphin.Ps5UserDir = "/" + dolPs5.Text.Trim().Replace('\\', '/').Trim('/');
             s.Dolphin.SyncGc = dolGc.Checked; s.Dolphin.SyncWii = dolWii.Checked; s.Dolphin.IncludeInSyncSave = dolInSave.Checked;
             s.Ui.MinimizeToTray = toTray.Checked; s.Ui.StartWithWindows = autoStart.Checked;
+            string oldLang = Lang.Normalize(s.Ui.Language);
+            s.Ui.Language = Lang.Codes[Math.Max(0, Math.Min(Lang.Codes.Length - 1, langSeg.SelectedIndex))];
+            bool langChanged = oldLang != s.Ui.Language;
+            s.Ui.CheckForUpdates = checkUpd.Checked;
+            s.Ps2.PcEmuDir = ps2PcEmu.Text.Trim().TrimEnd('\\');
+            s.Ps2.Ps5EmuDir = ps2PsEmu.Text.Trim().Length == 0 ? "" : "/" + ps2PsEmu.Text.Trim().Replace('\\', '/').Trim('/');
+            if (s.Eden == null) s.Eden = new EdenSettings();
+            s.Eden.PcSaveRoot = edenPc.Text.Trim().TrimEnd('\\');
+            s.Eden.Ps5SaveRoot = edenPs5.Text.Trim().Length == 0 ? new EdenSettings().Ps5SaveRoot : "/" + edenPs5.Text.Trim().Replace('\\', '/').Trim('/');
+            s.Eden.PcProfile = edenPcProf.Text.Trim().ToUpperInvariant(); s.Eden.Ps5Profile = edenPsProf.Text.Trim().ToUpperInvariant();
+            if (s.Xbox360 == null) s.Xbox360 = new X360Settings();
+            s.Xbox360.PcContentRoot = xPc.Text.Trim().TrimEnd('\\');
+            s.Xbox360.Ps5SavesRoot = xPs5.Text.Trim().Length == 0 ? new X360Settings().Ps5SavesRoot : "/" + xPs5.Text.Trim().Replace('\\', '/').Trim('/');
+            s.Xbox360.PcProfile = xPcProf.Text.Trim().ToUpperInvariant(); s.Xbox360.Ps5Profile = xPsProf.Text.Trim().ToUpperInvariant();
+            s.Xbox360.RewriteHeaderProfile = xRewrite.Checked;
             if (!Demo.On && autoStart.Checked != Autostart.IsEnabled())
             {
                 try { Autostart.Set(autoStart.Checked); W.Log(autoStart.Checked ? "Start with Windows: on (" + Autostart.Command + ")" : "Start with Windows: off"); }
                 catch (Exception ex) { W.Log("ERROR autostart: " + ex.Message); }
             }
             if (Demo.On) { W.Log("Demo: settings not written to disk."); W.SettingsSaved(); return true; }
-            try { SettingsStore.Save(s); W.Log("Settings salvate."); }
-            catch (Exception ex) { W.Log("ERROR saving settings: " + ex.Message); return Fail("Could not save: " + ex.Message); }
+            try { SettingsStore.Save(s); W.Log("Settings saved."); }
+            catch (Exception ex) { W.Log("ERROR saving settings: " + ex.Message); return Fail(Lang.T("Could not save:") + " " + ex.Message); }
             W.SettingsSaved();
             Load();
+            if (langChanged && !Demo.On)
+            {
+                if (DarkDialog.Ask(FindForm(), Lang.T("Language changed"), Lang.T("Restart RetroSync now to show every page in the new language?"), Lang.T("Restart now"), Lang.T("Later"), Ico.Gear) == DialogResult.OK)
+                    W.RestartApp();
+            }
             return true;
         }
 

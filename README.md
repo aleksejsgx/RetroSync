@@ -1,6 +1,6 @@
 # RetroSync
 
-Sync RetroArch saves and config between a Windows PC (Steam RetroArch) and a jailbroken PS5 running RetroArch homebrew. Also syncs PS2 memory cards, mirrors PS5 folders for backup, and can wake the console from rest mode (and put it back) over the network.
+Sync emulator saves and config between a Windows PC and a jailbroken PS5. Supports RetroArch, PS2 memory cards, GameCube / Wii (Dolphin), and — new in 2.6.1, marked beta — Switch (Eden ⇄ ProsperoEden), Xbox 360 (Xenia ⇄ PS5X360) and recomp / homebrew games. Also mirrors PS5 folders for backup, and can wake the console from rest mode (and put it back) over the network.
 
 ![Dashboard](docs/screenshots/1-dashboard.png)
 
@@ -13,7 +13,14 @@ Sync RetroArch saves and config between a Windows PC (Steam RetroArch) and a jai
 - **PS5 backup mirror** — one-way PS5→PC folder mirror and dated per-emulator folder backups. Optional Task Scheduler command.
 - **Remote power-on** — wake from rest mode via Sony’s discovery protocol (UDP 9302). One-time **automatic pairing**: RetroSync sends a small helper ELF to the jailbreak ELF loader (port 9021); the helper reads the signed-in user’s account ID (read-only) and a Remote Play PIN, returns them over TCP 9303 with a one-time token, then exits. RetroSync registers on TCP 9295 and stores the wake credential. You can also paste an existing credential.
 - **Rest mode** — *Rest mode* button sends a one-shot helper that calls the system standby API only (no reboot / shutdown). Confirmation dialog first.
-- **Language** — English by default (new installs). Italian available under *Settings → Advanced → Language / Lingua* (restart recommended after changing).
+- **Language** — English by default (new installs). Italian, French and Spanish under *Settings → Advanced → Language / Langue* (restart recommended after changing).
+- **In-app updates (new in 2.6.1)** — check GitHub releases from Settings (automatic about once a day; you can skip a version).
+- **Switch · Eden ⇄ ProsperoEden (new in 2.6.1, beta)** — user saves per title, with configurable profile mapping. Preview before apply.
+- **Xbox 360 · Xenia ⇄ PS5X360 (new in 2.6.1, beta)** — each save slot is copied together with its header; profile data (`.gpd`) is backup-only.
+- **Recomp and homebrew (new in 2.6.1, beta)** — one entry per game, renamable slots, dated zip backups, optional PC folder and optional sync (default: backup only).
+- **PS2 emulator backup (new in 2.6.1)** — copy PCSX2 / PS5SX2 data folders (settings, cards, per-game settings, cheats) from the Backup page.
+- **PlayStation 3** — shown as Coming soon; not available yet.
+
 
 
 ## Download
@@ -33,8 +40,10 @@ Checksums are in `SHA256SUMS.txt` on the release page.
 - **RetroArch:** Steam RetroArch on Windows ↔ RetroArch homebrew port on PS5.
 - **PS2:** PCSX2 on Windows ↔ [PS5SX2](https://github.com/Swordpdf/PS5SX2) on PS5.
 - **GameCube / Wii:** [Dolphin](https://dolphin-emu.org/) on Windows ↔ [Porpoise](https://github.com/elripalda/Porpoise-Dolphin-Emulator-for-PS5) (Dolphin port for PS5). Set the Dolphin `User` folder (portable: `<dolphin>\User`) and the Porpoise `User` folder on the PS5 (default `/data/porpoise/saves/User`) in *Settings → GameCube / Wii*. Dolphin must use **GCI folder** memory cards (not a `.raw` memory card image).
+- **Switch (beta):** [Eden](https://eden-emu.dev/) on Windows ↔ ProsperoEden on PS5. Set the Eden NAND user save folder and the ProsperoEden save folder, plus the 32-character profile ids, in *Settings → Switch · Eden*.
+- **Xbox 360 (beta):** [Xenia](https://xenia.jp/) (Canary) on Windows ↔ PS5X360 on PS5. Set Xenia's content folder and the PS5X360 saves folder, plus the profile XUIDs, in *Settings → Xbox 360*.
 
-Other emulators or ports have not been tested and are not supported for now.
+Eden, Xbox 360 and Recomp are beta: confirm the Analyze preview before applying a sync. Other emulators or ports have not been tested and are not supported for now.
 
 ## Screenshots
 
@@ -73,6 +82,7 @@ RetroSync.exe --baseline [--saves | --config | --all]
 RetroSync.exe --wake [--backup-ps5 | --dry-run ...]
 RetroSync.exe --minimized          (start hidden in the notification area; used by "Start with Windows")
 RetroSync.exe --demo [--page dashboard|retroarch|ps2|backup|settings|wake|log]
+RetroSync.exe --lang en|it|fr|es
 ```
 
 ## Build
@@ -84,7 +94,7 @@ cd src
 build.bat
 ```
 
-Uses the .NET Framework C# compiler. Embeds `retrosync-pair.elf` and `retrosync-rest.elf`.
+Uses the .NET Framework C# compiler (`build.bat`). Embeds `lang.tsv` and the helper ELFs (`retrosync-pair`, `retrosync-rest`, `retrosync-awake`).
 
 Linux/macOS with Mono:
 
@@ -92,7 +102,10 @@ Linux/macOS with Mono:
 cd src
 mcs -langversion:5 -target:winexe -sdk:4.5 -win32icon:app.ico -out:RetroSync.exe \
     -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Core.dll -r:System.Web.Extensions.dll \
-    -resource:retrosync-pair.elf,retrosync-pair.elf -resource:retrosync-rest.elf,retrosync-rest.elf *.cs
+    -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
+    -resource:lang.tsv,lang.tsv \
+    -resource:retrosync-pair.elf,retrosync-pair.elf -resource:retrosync-rest.elf,retrosync-rest.elf \
+    -resource:retrosync-awake.elf,retrosync-awake.elf *.cs
 ```
 
 Rebuild the helpers (optional) with the [PS5 payload SDK](https://github.com/ps5-payload-dev/sdk):
@@ -104,6 +117,21 @@ cp retrosync-*.elf ../src/
 ```
 
 Offline tests: `tests/run_tests.sh` (Mono, Node, a C compiler, Python 3; clone [playactor](https://github.com/dhleong/playactor) for reference keys).
+
+## Roadmap
+
+### Done in 2.6.1
+- In-app update check (GitHub releases).
+- Backup of PS2 emulator settings and saves (PCSX2 / PS5SX2 data folders).
+- Clearer, consistent sync-reason wording on every preview.
+- Single instance, including when RetroSync sits in the notification area.
+- Full Italian, French and Spanish translations; the language setting is saved and loaded correctly.
+- Switch · Eden ⇄ ProsperoEden user-save sync (**beta**).
+- Xbox 360 · Xenia ⇄ PS5X360 slot + header sync (**beta**); `.gpd` profiles backup-only.
+- Generic recomp / homebrew mode: custom name and icon, renamable slots, dated zip backups, optional sync (**beta**).
+
+### Coming soon
+- **PlayStation 3** — already listed in the app as Coming soon; not available yet.
 
 ## Credits
 

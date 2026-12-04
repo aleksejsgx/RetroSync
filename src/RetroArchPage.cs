@@ -315,7 +315,7 @@ namespace RetroSync
             {
                 string r = eng.IgnoreForever(it);
                 if (r == null) { DarkDialog.Info(FindForm(), "Always ignore", "There is no automatic exclusion for this item: edit RetroSync.settings.json."); return; }
-                it.Selected = false; it.Direction = Dir.None; it.Options = new List<Dir> { Dir.None }; it.Info = true; it.Reason = "ignorato (" + r + ")";
+                it.Selected = false; it.Direction = Dir.None; it.Options = new List<Dir> { Dir.None }; it.Info = true; it.Reason = Lang.T("ignored") + " (" + r + ")";
                 W.Log("Exclusion added: " + r);
                 Changed();
             }
@@ -485,7 +485,7 @@ namespace RetroSync
                     Theme.Badge(g, ActionText(it), KindOf(it), r.X, r.Y + r.Height / 2);
                     break;
                 case 2:
-                    Theme.Text1(g, it.Reason, Theme.F125, it.Conflict ? Color.FromArgb(255, 207, 115) : muted ? Theme.Dim : Theme.TextSoft, r);
+                    Theme.Text1(g, Lang.T(it.Reason), Theme.F125, it.Conflict ? Color.FromArgb(255, 207, 115) : muted ? Theme.Dim : Theme.TextSoft, r);
                     break;
                 case 3:
                     Theme.Text1(g, it.PcExists ? ShortDate(it.PcMtime) : "\u2014", Theme.F12, muted ? Theme.Dim : Theme.Muted, r);
@@ -613,7 +613,7 @@ namespace RetroSync
                 y += nameH + 4;
                 Theme.Text1(g, it.Category + (it.Kind == ItemKind.KeyValue ? " \u00B7 unione chiave per chiave" : it.Kind == ItemKind.Playlist ? " \u00B7 playlist (percorsi convertiti)" : ""), Theme.F12, Theme.Muted, new Rectangle(16, y, w, 18));
                 y += 22;
-                string state = it.Conflict ? "Conflict \u00B7 " + it.Reason : it.Reason;
+                string state = it.Conflict ? Lang.T("Conflict") + " \u00B7 " + Lang.T(it.Reason) : Lang.T(it.Reason);
                 var bw = Theme.Badge(g, state, KindOf(it), 16, y + 10, true);
                 if (bw > w)
                 {

@@ -170,6 +170,62 @@ namespace RetroSync
         }
     }
 
+    // New in 2.6: PCSX2 (PC) and PS5SX2 (PS5) emulator folders: settings, memory cards, per-game settings, cheats.
+    class Ps2EmuBackup : IBackupModule
+    {
+        public string Id { get { return "ps2emu"; } }
+        public string Title { get { return "PS2 \u00B7 emulator settings and saves"; } }
+        public Ico Icon { get { return Ico.Card; } }
+        public bool Available { get { return true; } }
+        public string Note { get { return "PCSX2 (PC) and PS5SX2 (PS5) data folders \u2014 set them in Settings \u203A PS2"; } }
+        public List<BackupSource> Sources(AppSettings s)
+        {
+            var l = new List<BackupSource>();
+            var ex = s.Ps2.EmuBackupExcludes ?? new List<string>();
+            if (!string.IsNullOrEmpty(s.Ps2.PcEmuDir)) l.Add(new BackupSource { Label = "PCSX2", LocalPath = s.Ps2.PcEmuDir, Excludes = ex });
+            if (!string.IsNullOrEmpty(s.Ps2.Ps5EmuDir)) l.Add(new BackupSource { Label = "PS5SX2", RemotePath = "/" + s.Ps2.Ps5EmuDir.Replace('\\', '/').Trim('/'), Excludes = ex });
+            return l;
+        }
+    }
+
+    // New in 2.6: Switch saves (Eden on the PC, ProsperoEden on the PS5).
+    class EdenBackup : IBackupModule
+    {
+        public string Id { get { return "eden"; } }
+        public string Title { get { return "Switch \u00B7 Eden"; } }
+        public Ico Icon { get { return Ico.Console; } }
+        public bool Available { get { return true; } }
+        public string Note { get { return "user saves \u2014 Eden (PC) and ProsperoEden (PS5)"; } }
+        public List<BackupSource> Sources(AppSettings s)
+        {
+            var e = s.Eden ?? new EdenSettings();
+            var l = new List<BackupSource>();
+            if (!string.IsNullOrEmpty(e.PcSaveRoot)) l.Add(new BackupSource { Label = "save", LocalPath = e.PcSaveRoot, Excludes = e.Excludes });
+            if (!string.IsNullOrEmpty(e.Ps5SaveRoot)) l.Add(new BackupSource { Label = "save", RemotePath = "/" + e.Ps5SaveRoot.Replace('\\', '/').Trim('/'), Excludes = e.Excludes });
+            return l;
+        }
+    }
+
+    // New in 2.6: Xbox 360 content (saves, headers, profile / .gpd achievements) of Xenia (PC) and PS5X360 (PS5).
+    // Profile data is only backed up, never synced.
+    class X360Backup : IBackupModule
+    {
+        public string Id { get { return "xbox360"; } }
+        public string Title { get { return "Xbox 360"; } }
+        public Ico Icon { get { return Ico.Gamepad; } }
+        public bool Available { get { return true; } }
+        public string Note { get { return "saves, headers and profiles (.gpd) \u2014 Xenia (PC) and PS5X360 (PS5)"; } }
+        public List<BackupSource> Sources(AppSettings s)
+        {
+            var x = s.Xbox360 ?? new X360Settings();
+            var l = new List<BackupSource>();
+            var ex = new List<string> { "*.tmp", "*/0000000000000000/**", "0000000000000000/**" };   // title updates / DLC are not saves
+            if (!string.IsNullOrEmpty(x.PcContentRoot)) l.Add(new BackupSource { Label = "content", LocalPath = x.PcContentRoot, Excludes = ex });
+            if (!string.IsNullOrEmpty(x.Ps5SavesRoot)) l.Add(new BackupSource { Label = "saves", RemotePath = "/" + x.Ps5SavesRoot.Replace('\\', '/').Trim('/'), Excludes = ex });
+            return l;
+        }
+    }
+
     class FolderBackupResult
     {
         public int Files, Failed; public long Bytes; public string Dir; public List<string> Notes = new List<string>();
@@ -177,7 +233,7 @@ namespace RetroSync
 
     static class FolderBackup
     {
-        public static readonly IBackupModule[] Modules = { new RetroArchBackup(), new Ps2CardBackup(), new DolphinBackup() };
+        public static readonly IBackupModule[] Modules = { new RetroArchBackup(), new Ps2CardBackup(), new Ps2EmuBackup(), new DolphinBackup(), new EdenBackup(), new X360Backup() };
 
         public static string ModuleRoot(AppSettings s, IBackupModule m)
         {

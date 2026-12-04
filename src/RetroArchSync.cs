@@ -344,12 +344,12 @@ namespace RetroSync
             if (it.Prev != null)
             {
                 it.Direction = Dir.None;
-                it.Reason = it.PcExists ? "deleted on the PS5 since last sync (will not re-copy)" : "deleted on the PC since last sync (will not re-copy)";
+                it.Reason = it.PcExists ? Reasons.DeletedOnPs5 : Reasons.DeletedOnPc;
             }
             else
             {
                 it.Direction = d;
-                it.Reason = it.PcExists ? "PC only" : "PS5 only";
+                it.Reason = it.PcExists ? Reasons.OnlyPc : Reasons.OnlyPs5;
                 // a config file present on one side only is often a leftover: proposed, but not ticked
                 if (IsConfigCategory(it.Category)) { it.Selected = false; it.Reason += " (unchecked: your choice)"; }
             }
@@ -359,19 +359,18 @@ namespace RetroSync
         void DecideByHistory(SyncItem it, bool equal)
         {
             it.Options = new List<Dir> { Dir.ToPs5, Dir.ToPc, Dir.None };
-            if (equal) { it.Identical = true; it.Reason = "identico"; return; }
+            if (equal) { it.Identical = true; it.Reason = Reasons.Identical; return; }
             bool pcCh = it.Prev == null || it.Prev.LocalSha != it.PcSha;
             bool psCh = it.Prev == null || it.Prev.RemoteSha != it.Ps5Sha;
-            if (pcCh && !psCh) { it.Direction = Dir.ToPs5; it.Reason = "changed on the PC since last sync"; }
-            else if (!pcCh && psCh) { it.Direction = Dir.ToPc; it.Reason = "changed on the PS5 since last sync"; }
-            else if (!pcCh && !psCh) { it.Direction = Dir.None; it.Identical = true; it.Reason = "different, but neither changed since last sync / baseline"; }
+            if (pcCh && !psCh) { it.Direction = Dir.ToPs5; it.Reason = Reasons.ChangedPc; }
+            else if (!pcCh && psCh) { it.Direction = Dir.ToPc; it.Reason = Reasons.ChangedPs5; }
+            else if (!pcCh && !psCh) { it.Direction = Dir.None; it.Identical = true; it.Reason = Reasons.NeitherChanged; }
             else
             {
                 it.Conflict = true;
                 Dir n = Newer(it);
                 it.Direction = n;
-                string pre = it.Prev == null ? Lang.T("first sync, ", "prima sync, ") : Lang.T("changed on both sides, ", "modificato su entrambi i lati, ");
-                it.Reason = pre + (n == Dir.ToPs5 ? Lang.T("newer on PC", "più recente sul PC") : n == Dir.ToPc ? Lang.T("newer on PS5", "più recente sul PS5") : Lang.T("same time: choose yourself", "stessa data: scegli tu"));
+                it.Reason = Reasons.Conflict(it.Prev == null, n);
             }
         }
 
