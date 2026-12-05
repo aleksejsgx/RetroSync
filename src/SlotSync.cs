@@ -506,8 +506,8 @@ namespace RetroSync
                 return m ?? configured.Trim().ToUpperInvariant();
             }
             if (ids.Count == 1) return ids[0];
-            if (ids.Count == 0) throw new InvalidOperationException(Lang.T("No user profile folder found on the") + " " + side + ".");
-            throw new InvalidOperationException(Lang.T("More than one user profile on the") + " " + side + ": " + string.Join(", ", ids) + ". " + Lang.T("Choose one in Settings."));
+            if (ids.Count == 0) throw new InvalidOperationException(Lang.T("No user profile folder found on the") + " " + side + ". " + Lang.T("The folder must end with nand\\user\\save\\0000000000000000 (on the PS5: .../save/0000000000000000) and contain the 32-character profile folders. Choose the profile in Settings \u203A Switch \u00B7 Eden."));
+            throw new InvalidOperationException(Lang.T("More than one user profile on the") + " " + side + ": " + string.Join(", ", ids) + ". " + Lang.T("Choose one in Settings \u203A Switch \u00B7 Eden."));
         }
 
         public byte[] Canonical(SlotFile f, byte[] data) { return data; }

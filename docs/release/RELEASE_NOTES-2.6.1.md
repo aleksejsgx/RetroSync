@@ -9,7 +9,12 @@
 - The Backup page can now copy the PCSX2 (PC) and PS5SX2 (PS5) data folders (settings, memory cards, per-game settings, cheats). Set the folders under Settings › PS2. This is a backup only: nothing is written to the PS5.
 
 ### Switch · Eden ⇄ ProsperoEden (beta)
-- Sync user saves per title between Eden on the PC and ProsperoEden on the PS5. Profiles are the 32-character folders inside the save root and are mapped in Settings. Device saves are not synced. Press Analyze first; nothing is written until you press Apply.
+- Sync user saves per title between Eden on the PC and ProsperoEden on the PS5. Device saves are not synced. Press Analyze first; nothing is written until you press Apply.
+- In Settings › Switch · Eden, set the NAND **user save folder**: the directory that contains the 32-character profile folders. The last component must be `0000000000000000`:
+  - Portable Eden: `<Eden folder>\user\nand\user\save\0000000000000000`
+  - Installed Eden (default data folder): `%APPDATA%\eden\nand\user\save\0000000000000000`
+  - ProsperoEden on the PS5: `/data/prosperoeden/user/nand/user/save/0000000000000000`
+- If Analyze reports no profile folder, the path is usually one level too high (for example `...\save` instead of `...\save\0000000000000000`). If more than one profile is present, copy the 32-character folder name from inside `0000000000000000` (or from Eden's user manager) into *PC profile* and *PS5 profile*. Leave those fields empty only when there is a single profile on that side.
 
 ### Xbox 360 · Xenia ⇄ PS5X360 (beta)
 - Each save slot is always copied together with its header. Profile data (`.gpd`, achievements) is included in backups only. Optional rewrite of the destination profile ID in copied headers. Press Analyze first; nothing is written until you press Apply.

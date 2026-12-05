@@ -40,7 +40,12 @@ Checksums are in `SHA256SUMS.txt` on the release page.
 - **RetroArch:** Steam RetroArch on Windows ↔ RetroArch homebrew port on PS5.
 - **PS2:** PCSX2 on Windows ↔ [PS5SX2](https://github.com/Swordpdf/PS5SX2) on PS5.
 - **GameCube / Wii:** [Dolphin](https://dolphin-emu.org/) on Windows ↔ [Porpoise](https://github.com/elripalda/Porpoise-Dolphin-Emulator-for-PS5) (Dolphin port for PS5). Set the Dolphin `User` folder (portable: `<dolphin>\User`) and the Porpoise `User` folder on the PS5 (default `/data/porpoise/saves/User`) in *Settings → GameCube / Wii*. Dolphin must use **GCI folder** memory cards (not a `.raw` memory card image).
-- **Switch (beta):** [Eden](https://eden-emu.dev/) on Windows ↔ ProsperoEden on PS5. Set the Eden NAND user save folder and the ProsperoEden save folder, plus the 32-character profile ids, in *Settings → Switch · Eden*.
+- **Switch (beta):** [Eden](https://eden-emu.dev/) on Windows ↔ ProsperoEden on PS5. In *Settings → Switch · Eden*, set the NAND **user save folder** — the directory that *contains* the 32-character profile folders, not the `save` folder above it. The last component must be `0000000000000000`:
+  - Portable Eden: `<Eden folder>\user\nand\user\save\0000000000000000`
+  - Installed Eden (default data folder): `%APPDATA%\eden\nand\user\save\0000000000000000`
+  - ProsperoEden on the PS5: `/data/prosperoeden/user/nand/user/save/0000000000000000`
+
+  If Analyze reports no profile folder, the path is usually one level too high (for example `...\save` instead of `...\save\0000000000000000`). If Eden has more than one profile, Analyze will list them: copy the 32-character folder name from inside `0000000000000000` (or from Eden's user manager) into *PC profile* and *PS5 profile* under *Settings → Switch · Eden*. Leave those fields empty only when there is a single profile on that side. Device saves are not synced.
 - **Xbox 360 (beta):** [Xenia](https://xenia.jp/) (Canary) on Windows ↔ PS5X360 on PS5. Set Xenia's content folder and the PS5X360 saves folder, plus the profile XUIDs, in *Settings → Xbox 360*.
 
 Eden, Xbox 360 and Recomp are beta: confirm the Analyze preview before applying a sync. Other emulators or ports have not been tested and are not supported for now.
@@ -135,6 +140,9 @@ Offline tests: `tests/run_tests.sh` (Mono, Node, a C compiler, Python 3; clone [
 - Switch · Eden ⇄ ProsperoEden user-save sync (**beta**).
 - Xbox 360 · Xenia ⇄ PS5X360 slot + header sync (**beta**); `.gpd` profiles backup-only.
 - Generic recomp / homebrew mode: custom name and icon, renamable slots, dated zip backups, optional sync (**beta**).
+
+### Planned (next release)
+- **Auto-detect Eden save folder and profile** — just pick the Eden folder (portable or installed) and RetroSync finds the saves. If more than one profile is present, choose it from a list (name from `profiles.dat`, plus how many saves each profile has).
 
 ### Coming soon
 - **PlayStation 3** — already listed in the app as Coming soon; not available yet.

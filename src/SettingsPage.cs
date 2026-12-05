@@ -125,12 +125,12 @@ namespace RetroSync
 
             c = Card("Switch \u00B7 Eden \u21C4 ProsperoEden", "beta \u00B7 tested with Eden (PC) and ProsperoEden (PS5)");
             y = 50;
-            edenPc = Row(c, ref y, "Eden save folder on PC", @"e.g. <Eden>\user\nand\user\save\0000000000000000"); Folder(edenPc);
+            edenPc = Row(c, ref y, "Eden save folder on PC", @"e.g. <Eden folder>\user\nand\user\save\0000000000000000"); Folder(edenPc);
             edenPs5 = Row(c, ref y, "ProsperoEden save folder on PS5", "/data/prosperoeden/user/nand/user/save/0000000000000000");
             edenPcProf = Row(c, ref y, "PC profile (user id)", "empty = the only profile found", false, 380);
             edenPsProf = Row(c, ref y, "PS5 profile (user id)", "empty = the only profile found", false, 380);
-            Ui.Label(c, "Profiles are the 32-character folders inside the save folder. Device saves are not synced.", Theme.F12, Theme.Muted, 240, y, 620, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            c.Height = y + 34;
+            Ui.Label(c, "The save folder must end with nand\\user\\save\\0000000000000000 and contain the 32-character profile folders. If more than one profile is present, enter its folder name above. Device saves are not synced.", Theme.F12, Theme.Muted, 240, y, 620, 32).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            c.Height = y + 44;
 
             c = Card("Xbox 360 \u00B7 Xenia \u21C4 PS5X360", "beta \u00B7 tested with Xenia Canary (PC) and PS5X360 (PS5)");
             y = 50;
