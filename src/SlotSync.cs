@@ -476,8 +476,8 @@ namespace RetroSync
             string ps = PsRoot(E.Ps5SaveRoot);
             var top = ftp.ListDir(ps);
             if (top == null) throw new InvalidOperationException(Lang.T("ProsperoEden save folder not found on the PS5 (start a game once in ProsperoEden to create the user)") + ": " + ps);
-            PcProfileUsed = PickProfile(E.PcProfile, Directory.GetDirectories(E.PcSaveRoot).Select(Path.GetFileName), "PC");
-            Ps5ProfileUsed = PickProfile(E.Ps5Profile, top.Where(x => x.IsDir).Select(x => x.Name), "PS5");
+            PcProfileUsed = PickProfile(E.PcProfile, RealProfiles(Directory.GetDirectories(E.PcSaveRoot).Select(Path.GetFileName), n => HasRealPcSaves(Path.Combine(E.PcSaveRoot, n)), E.PcProfile, plan, "PC"), "PC");
+            Ps5ProfileUsed = PickProfile(E.Ps5Profile, RealProfiles(top.Where(x => x.IsDir).Select(x => x.Name), n => HasRealPs5Saves(ftp, ps + "/" + n), E.Ps5Profile, plan, "PS5"), "PS5");
             plan.Notes.Add("PC profile " + PcProfileUsed + "  \u21C4  PS5 profile " + Ps5ProfileUsed);
             string pcProf = Path.Combine(E.PcSaveRoot, PcProfileUsed), psProf = ps + "/" + Ps5ProfileUsed;
             var titles = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -495,6 +495,52 @@ namespace RetroSync
             }
             if (res.Count == 0) plan.Notes.Add(Lang.T("No title saves found for the selected profiles."));
             return res;
+        }
+
+        static bool IsMetaSaveName(string name)
+        {
+            return name.Equals(".yuzu_save_size", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static bool HasRealPcSaves(string profileDir)
+        {
+            if (string.IsNullOrEmpty(profileDir) || !Directory.Exists(profileDir)) return false;
+            try
+            {
+                foreach (var title in Directory.GetDirectories(profileDir))
+                {
+                    if (!Hex.Id16.IsMatch(Path.GetFileName(title))) continue;
+                    foreach (var f in Directory.GetFiles(title, "*", SearchOption.AllDirectories))
+                        if (!IsMetaSaveName(Path.GetFileName(f))) return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        static bool HasRealPs5Saves(FtpClient ftp, string profileDir)
+        {
+            var files = ftp.Walk(profileDir, 6);
+            if (files == null || files.Count == 0) return false;
+            foreach (var e in files.Values)
+                if (!IsMetaSaveName(e.Name)) return true;
+            return false;
+        }
+
+        // When the user has not picked a profile, skip folders with no real saves (empty, or only .yuzu_save_size).
+        static IEnumerable<string> RealProfiles(IEnumerable<string> dirs, Func<string, bool> hasSaves, string configured, SlotPlan plan, string side)
+        {
+            var ids = dirs.Where(d => Hex.Id32.IsMatch(d) && !Hex.AllZero(d)).ToList();
+            if (!string.IsNullOrEmpty(configured)) return ids;
+            var keep = new List<string>();
+            foreach (var id in ids)
+            {
+                if (hasSaves(id)) keep.Add(id);
+            }
+            int skipped = ids.Count - keep.Count;
+            if (skipped > 0 && plan != null)
+                plan.Notes.Add(Lang.F("Ignored {0} empty or metadata-only profile folder(s) on the", skipped) + " " + side + ".");
+            return keep;
         }
 
         static string PickProfile(string configured, IEnumerable<string> dirs, string side)

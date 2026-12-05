@@ -14,7 +14,7 @@
   - Portable Eden: `<Eden folder>\user\nand\user\save\0000000000000000`
   - Installed Eden (default data folder): `%APPDATA%\eden\nand\user\save\0000000000000000`
   - ProsperoEden on the PS5: `/data/prosperoeden/user/nand/user/save/0000000000000000`
-- If Analyze reports no profile folder, the path is usually one level too high (for example `...\save` instead of `...\save\0000000000000000`). If more than one profile is present, copy the 32-character folder name from inside `0000000000000000` (or from Eden's user manager) into *PC profile* and *PS5 profile*. Leave those fields empty only when there is a single profile on that side.
+- If Analyze reports no profile folder, the path is usually one level too high (for example `...\save` instead of `...\save\0000000000000000`). If more than one profile is present, copy the 32-character folder name from inside `0000000000000000` (or from Eden's user manager) into *PC profile* and *PS5 profile*. Leave those fields empty only when there is a single profile on that side. Empty profile folders, or ones that only contain a `.yuzu_save_size` file and no real save data, are ignored; if a single real profile remains, it is selected automatically.
 
 ### Xbox 360 · Xenia ⇄ PS5X360 (beta)
 - Each save slot is always copied together with its header. Profile data (`.gpd`, achievements) is included in backups only. Optional rewrite of the destination profile ID in copied headers. Press Analyze first; nothing is written until you press Apply.

@@ -45,7 +45,7 @@ Checksums are in `SHA256SUMS.txt` on the release page.
   - Installed Eden (default data folder): `%APPDATA%\eden\nand\user\save\0000000000000000`
   - ProsperoEden on the PS5: `/data/prosperoeden/user/nand/user/save/0000000000000000`
 
-  If Analyze reports no profile folder, the path is usually one level too high (for example `...\save` instead of `...\save\0000000000000000`). If Eden has more than one profile, Analyze will list them: copy the 32-character folder name from inside `0000000000000000` (or from Eden's user manager) into *PC profile* and *PS5 profile* under *Settings → Switch · Eden*. Leave those fields empty only when there is a single profile on that side. Device saves are not synced.
+  If Analyze reports no profile folder, the path is usually one level too high (for example `...\save` instead of `...\save\0000000000000000`). If Eden has more than one profile, Analyze will list them: copy the 32-character folder name from inside `0000000000000000` (or from Eden's user manager) into *PC profile* and *PS5 profile* under *Settings → Switch · Eden*. Leave those fields empty only when there is a single profile on that side. Empty profile folders, or ones that only contain a `.yuzu_save_size` file and no real save data, are ignored; if a single real profile remains, it is selected automatically. Device saves are not synced.
 - **Xbox 360 (beta):** [Xenia](https://xenia.jp/) (Canary) on Windows ↔ PS5X360 on PS5. Set Xenia's content folder and the PS5X360 saves folder, plus the profile XUIDs, in *Settings → Xbox 360*.
 
 Eden, Xbox 360 and Recomp are beta: confirm the Analyze preview before applying a sync. Other emulators or ports have not been tested and are not supported for now.

@@ -227,6 +227,7 @@ Icon / image	Icona / immagine	Icône / image	Icono / imagen
 identical	identici	identiques	idénticos
 If sign-in fails (passcode, unsupported firmware, …): the PS5 will return to rest about 5 minutes after a network wake if nobody signs in.	Se l'accesso non riesce (passcode, firmware non supportato, …): il PS5 torna a riposo circa 5 minuti dopo un risveglio di rete se nessuno accede.	Si la connexion échoue (code, firmware non pris en charge, …) : la PS5 repasse en repos environ 5 minutes après un réveil réseau si personne ne se connecte.	Si el inicio de sesión falla (código, firmware no compatible, …): la PS5 vuelve al reposo unos 5 minutos después de un encendido por red si nadie inicia sesión.
 ignored	ignorato	ignoré	ignorado
+Ignored {0} empty or metadata-only profile folder(s) on the	Ignorate {0} cartelle profilo vuote o con soli metadati sul	{0} dossier(s) de profil vide(s) ou contenant uniquement des métadonnées ignoré(s) sur le	Se ignoraron {0} carpetas de perfil vacías o solo con metadatos en el
 Image	Immagine	Image	Imagen
 Images	Immagini	Images	Imágenes
 In rest	In riposo	En repos	En reposo
