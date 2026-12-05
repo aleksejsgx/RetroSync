@@ -382,7 +382,7 @@ namespace RetroSync
             slots.Columns.Add(Lang.T("Label"), 240); slots.Columns.Add(Lang.T("Slot"), 220); slots.Columns.Add("PS5", 140); slots.Columns.Add("PC", 140); slots.Columns.Add(Lang.T("Sync"), 260);
             slots.DoubleClick += (s, e) => Rename();
             slots.ItemChecked += (s, e) => { var u = e.Item.Tag as SlotUnit; if (u != null && planIsSync) u.Selected = e.Item.Checked && u.Direction != Dir.None && !u.Skip; UpdateButtons(); };
-            slots.HandleCreated += (s, e) => Theme.DarkScrollbars(slots);
+            DarkList.Style(slots, true, Theme.F125);
             add = new DarkButton("Add", BtnKind.Primary, Ico.Check, true); add.Click += (s, e) => Add();
             edit = new DarkButton("Edit", BtnKind.Normal, Ico.Gear, true); edit.Click += (s, e) => Edit();
             remove = new DarkButton("Remove", BtnKind.Ghost, Ico.Close, true); remove.Click += (s, e) => Remove();
@@ -408,19 +408,23 @@ namespace RetroSync
 
         protected override void DoLayout()
         {
-            int lw = 270;
+            int lw = 230;
             add.Location = new Point(0, 0); edit.Location = new Point(add.Right + 6, 0); remove.Location = new Point(edit.Right + 6, 0);
             entries.SetBounds(0, 40, lw, Height - 40);
             entries.Columns[0].Width = lw - 6;
             int x = lw + 16;
             refresh.Location = new Point(x, 0); rename.Location = new Point(refresh.Right + 6, 0);
             bkSlot.Location = new Point(rename.Right + 6, 0); bkGame.Location = new Point(bkSlot.Right + 6, 0);
-            analyze.Location = new Point(bkGame.Right + 16, 0); apply.Location = new Point(analyze.Right + 6, 0);
+            analyze.Location = new Point(x, 40); apply.Location = new Point(analyze.Right + 6, 40);
             openBk.Location = new Point(Width - openBk.Width, 0);
-            banner.SetBounds(x, 40, Width - x, 58);
-            slots.SetBounds(x, 108, Width - x, Height - 108);
+            banner.SetBounds(x, 80, Width - x, 58);
+            slots.SetBounds(x, 148, Width - x, Height - 148);
             int w = slots.ClientSize.Width;
-            if (w > 700) slots.Columns[0].Width = Math.Max(160, w - 220 - 140 - 140 - 260 - 4);
+            if (w > 500)
+            {
+                slots.Columns[1].Width = 80; slots.Columns[2].Width = 140; slots.Columns[3].Width = 110; slots.Columns[4].Width = 200;
+                slots.Columns[0].Width = Math.Max(160, w - 80 - 140 - 110 - 200 - 2);
+            }
         }
 
         void UpdateButtons()
@@ -436,6 +440,7 @@ namespace RetroSync
             openBk.Enabled = r != null;
         }
 
+        public override void Entered() { if (Demo.On && entries.Items.Count > 0 && plan == null) { if (entries.SelectedItems.Count == 0) entries.Items[0].Selected = true; else ListSlots(); } }
         public override void BusyChanged(bool busy) { UpdateButtons(); }
         public override void DryRunChanged() { plan = null; slots.Items.Clear(); UpdateButtons(); }
         public override void SettingsChanged() { FillEntries(); }
@@ -506,7 +511,18 @@ namespace RetroSync
         void Run(bool sync)
         {
             var r = Current; if (r == null || W.Busy) return;
-            if (Demo.On) { banner.Set(BannerKind.Info, "Demo", "Demo mode does not read anything."); return; }
+            if (Demo.On)
+            {
+                prov = new RecompProvider(r); plan = Demo.RecompPlan(r, sync); planIsSync = sync; planDry = W.DryRun; FillSlots();
+                if (sync)
+                {
+                    int dact = plan.ToPs5 + plan.ToPc;
+                    banner.Set(BannerKind.Info, Lang.F("{0} save(s) to sync", dact), Lang.F("{0} to the PS5, {1} to the PC, {2} identical", plan.ToPs5, plan.ToPc, plan.Units.Count(i => i.Identical)) + " \u00B7 " + Lang.T("dry-run: nothing will be written"));
+                }
+                else banner.Set(BannerKind.Ok, Lang.F("{0} slot(s)", plan.Units.Count(u => !u.Skip)), Lang.T("check slots and press Back up, or double-click a slot to rename it"));
+                UpdateButtons();
+                return;
+            }
             if (eng != null) { eng.Dispose(); eng = null; }
             plan = null; slots.Items.Clear(); planIsSync = sync; planDry = W.DryRun;
             prov = new RecompProvider(r);

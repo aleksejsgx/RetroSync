@@ -332,7 +332,7 @@ namespace RetroSync
     class Segmented : Control
     {
         public readonly List<string> Items = new List<string>();
-        public readonly List<Ico> Icns = new List<Ico>();
+        public readonly List<Ico?> Icns = new List<Ico?>();
         int sel = -1, hover = -1;
         public event Action<int> ItemClicked;
         int[] xs = new int[0];
@@ -343,14 +343,15 @@ namespace RetroSync
             BackColor = Theme.Content; Height = 36; Font = Theme.F13; Cursor = Cursors.Hand;
         }
 
-        public void Add(string text, Ico ico) { Items.Add(Lang.T(text)); Icns.Add(ico); Relayout(); }
+        public void Add(string text) { Add(text, null); }
+        public void Add(string text, Ico? ico) { Items.Add(Lang.T(text)); Icns.Add(ico); Relayout(); }
         public int SelectedIndex { get { return sel; } set { sel = value; Invalidate(); } }
 
         void Relayout()
         {
             xs = new int[Items.Count + 1];
             int x = 4;
-            for (int i = 0; i < Items.Count; i++) { xs[i] = x; x += Theme.Measure(Items[i], Font).Width + 46; }
+            for (int i = 0; i < Items.Count; i++) { xs[i] = x; x += Theme.Measure(Items[i], Font).Width + (Icns[i].HasValue ? 46 : 28); }
             xs[Items.Count] = x;
             Width = x + 4;
             Invalidate();
@@ -385,8 +386,13 @@ namespace RetroSync
                     fg = Color.FromArgb(150, 236, 226);
                 }
                 else if (i == hover && Enabled) Theme.FillRound(g, Theme.Alpha(Color.White, 12), ir, 5);
-                Icons.Draw(g, Icns[i], new RectangleF(ir.X + 13, (Height - 15) / 2f, 15, 15), fg);
-                TextRenderer.DrawText(g, Items[i], Font, new Rectangle((int)ir.X + 34, 0, (int)ir.Width - 36, Height), fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+                int tx = (int)ir.X + 12;
+                if (Icns[i].HasValue)
+                {
+                    Icons.Draw(g, Icns[i].Value, new RectangleF(ir.X + 13, (Height - 15) / 2f, 15, 15), fg);
+                    tx = (int)ir.X + 34;
+                }
+                TextRenderer.DrawText(g, Items[i], Font, new Rectangle(tx, 0, (int)ir.Right - tx - 6, Height), fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
             }
         }
     }

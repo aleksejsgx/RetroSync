@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -35,14 +36,16 @@ namespace RetroSync
             banner = new Banner();
             banner.Set(BannerKind.Neutral, title, intro);
             lv = new ListView { View = View.Details, CheckBoxes = true, FullRowSelect = true, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.F125, HideSelection = false };
-            lv.Columns.Add(Lang.T("Save"), 380); lv.Columns.Add(Lang.T("Action"), 110); lv.Columns.Add(Lang.T("Reason"), 330); lv.Columns.Add("PC", 150); lv.Columns.Add("PS5", 150);
+            lv.Columns.Add(Lang.T("Save"), 330); lv.Columns.Add(Lang.T("Action"), 100); lv.Columns.Add(Lang.T("Reason"), 280); lv.Columns.Add("PC", 150); lv.Columns.Add("PS5", 150);
             lv.ItemChecked += (s, e) => { var it = e.Item.Tag as SlotUnit; if (it != null) { it.Selected = e.Item.Checked && it.Direction != Dir.None && !it.Skip; } UpdateButtons(); };
-            lv.HandleCreated += (s, e) => Theme.DarkScrollbars(lv);
+            DarkList.Style(lv, true, Theme.F125);
             Controls.Add(analyze); Controls.Add(apply); Controls.Add(openPc); Controls.Add(banner); Controls.Add(lv);
             UpdateButtons();
         }
 
-        public override string Subtitle { get { return (W.DryRun ? Lang.T("PREVIEW (dry-run): analysis only") + " \u00B7 " : "") + Lang.T(subtitle); } }
+        public override void Entered() { if (Demo.On && plan == null) Analyze(); }
+
+        public override string Subtitle { get { return (W.DryRun ? Lang.T("Preview") + " \u00B7 " : "") + Lang.T(subtitle); } }
 
         protected override void DoLayout()
         {
@@ -52,7 +55,11 @@ namespace RetroSync
             banner.SetBounds(0, 44, Width, 58);
             lv.SetBounds(0, 112, Width, Height - 112);
             int w = lv.ClientSize.Width;
-            if (w > 700) lv.Columns[0].Width = w - 110 - 330 - 150 - 150 - 4;
+            if (w > 700)
+            {
+                lv.Columns[1].Width = 100; lv.Columns[2].Width = 280; lv.Columns[3].Width = 160; lv.Columns[4].Width = 160;
+                lv.Columns[0].Width = Math.Max(200, w - 100 - 280 - 160 - 160 - 2);
+            }
         }
 
         void UpdateButtons()
@@ -68,7 +75,15 @@ namespace RetroSync
         public void Analyze()
         {
             if (W.Busy) return;
-            if (Demo.On) { banner.Set(BannerKind.Info, "Demo", "Demo mode does not read anything."); return; }
+            if (Demo.On)
+            {
+                plan = Demo.SlotPlan(pageKey); planDry = W.DryRun; Fill();
+                int dact = plan.ToPs5 + plan.ToPc;
+                banner.Set(BannerKind.Info, (planDry ? Lang.T("Preview:") + " " : "") + Lang.F("{0} save(s) to sync", dact),
+                    Lang.F("{0} to the PS5, {1} to the PC, {2} identical", plan.ToPs5, plan.ToPc, plan.Units.Count(i => i.Identical)) + (planDry ? " \u00B7 " + Lang.T("dry-run: nothing will be written") : ""));
+                W.SetNavCount(pageKey, dact); UpdateButtons();
+                return;
+            }
             if (eng != null) { eng.Dispose(); eng = null; }
             plan = null; lv.Items.Clear();
             bool dry = W.DryRun; planDry = dry;
@@ -156,6 +171,100 @@ namespace RetroSync
                 ActivityLog.Add(entry);
                 UpdateButtons();
             }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+    }
+}
+
+namespace RetroSync
+{
+    // Owner-drawn dark header / rows for the native ListViews of the slot pages (the native header stays light otherwise).
+    static class DarkList
+    {
+        const int LVM_GETHEADER = 0x101F, HDM_GETITEMCOUNT = 0x1200, HDM_GETITEMRECT = 0x1207, WM_PAINT = 0x000F;
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hWnd, out RECT r);
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, ref RECT r);
+        struct RECT { public int Left, Top, Right, Bottom; }
+
+        // The native header keeps a light strip past the last column (and above the scrollbar). Paint it to match the theme.
+        class HeaderFill : NativeWindow
+        {
+            public HeaderFill(IntPtr hwnd) { AssignHandle(hwnd); }
+            public void Detach() { if (Handle != IntPtr.Zero) ReleaseHandle(); }
+            protected override void WndProc(ref Message m)
+            {
+                base.WndProc(ref m);
+                if (m.Msg != WM_PAINT) return;
+                try
+                {
+                    int n = SendMessage(Handle, HDM_GETITEMCOUNT, IntPtr.Zero, IntPtr.Zero).ToInt32();
+                    RECT cr;
+                    if (!GetClientRect(Handle, out cr)) return;
+                    int left = 0;
+                    if (n > 0)
+                    {
+                        var last = new RECT();
+                        SendMessage(Handle, HDM_GETITEMRECT, n - 1, ref last);
+                        left = last.Right;
+                    }
+                    if (left >= cr.Right) return;
+                    using (var g = Graphics.FromHwnd(Handle))
+                    using (var b = new SolidBrush(Theme.Card2))
+                    using (var p = new Pen(Theme.Line))
+                    {
+                        g.FillRectangle(b, left, cr.Top, cr.Right - left, cr.Bottom - cr.Top);
+                        g.DrawLine(p, left, cr.Bottom - 1, cr.Right, cr.Bottom - 1);
+                    }
+                }
+                catch { }
+            }
+        }
+
+        public static void FillHeader(ListView lv)
+        {
+            HeaderFill fill = null;
+            lv.HandleCreated += (s, e) =>
+            {
+                if (fill != null) fill.Detach();
+                fill = null;
+                var hdr = SendMessage(lv.Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
+                if (hdr != IntPtr.Zero) fill = new HeaderFill(hdr);
+            };
+            lv.HandleDestroyed += (s, e) => { if (fill != null) { fill.Detach(); fill = null; } };
+            if (lv.IsHandleCreated)
+            {
+                var hdr = SendMessage(lv.Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
+                if (hdr != IntPtr.Zero) fill = new HeaderFill(hdr);
+            }
+        }
+
+        public static void Style(ListView lv, bool checks, Font font)
+        {
+            lv.OwnerDraw = true;
+            lv.DrawColumnHeader += (s, e) =>
+            {
+                using (var b = new SolidBrush(Theme.Card2)) e.Graphics.FillRectangle(b, e.Bounds);
+                using (var p = new Pen(Theme.Line)) e.Graphics.DrawLine(p, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
+                TextRenderer.DrawText(e.Graphics, e.Header.Text, Theme.S12, new Rectangle(e.Bounds.X + 6, e.Bounds.Y, e.Bounds.Width - 8, e.Bounds.Height), Theme.Muted,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            };
+            lv.DrawItem += (s, e) => { };
+            lv.DrawSubItem += (s, e) =>
+            {
+                using (var b = new SolidBrush(e.Item.Selected ? Theme.Selection : Theme.Card)) e.Graphics.FillRectangle(b, e.Bounds);
+                int x = e.Bounds.X + 6;
+                if (checks && e.ColumnIndex == 0)
+                {
+                    var st = e.Item.Checked ? System.Windows.Forms.VisualStyles.CheckBoxState.CheckedNormal : System.Windows.Forms.VisualStyles.CheckBoxState.UncheckedNormal;
+                    CheckBoxRenderer.DrawCheckBox(e.Graphics, new Point(e.Bounds.X + 4, e.Bounds.Y + (e.Bounds.Height - 13) / 2), st);
+                    x = e.Bounds.X + 24;
+                }
+                if (e.ColumnIndex == 0 && lv.SmallImageList != null && e.Item.ImageIndex >= 0) x = e.Bounds.X + 6;
+                TextRenderer.DrawText(e.Graphics, e.SubItem.Text, font, new Rectangle(x, e.Bounds.Y, Math.Max(10, e.Bounds.Right - x - 2), e.Bounds.Height), e.Item.ForeColor,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            };
+            lv.HandleCreated += (s, e) => Theme.DarkScrollbars(lv);
+            FillHeader(lv);
         }
     }
 }

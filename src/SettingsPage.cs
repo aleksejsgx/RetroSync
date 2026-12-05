@@ -51,7 +51,7 @@ namespace RetroSync
             Load();
         }
 
-        public override string Subtitle { get { return SettingsStore.SettingsPath; } }
+        public override string Subtitle { get { return Demo.On ? @"C:\Users\User\Documents\RetroSync\RetroSync.settings.json" : SettingsStore.SettingsPath; } }
 
         // ------------------------------------------------------------------ building
         CardPanel Card(string title, string hint = null)
@@ -212,7 +212,7 @@ namespace RetroSync
             y = 48;
             Ui.Label(c, "Language / Lingua", Theme.F13, Theme.TextSoft, 18, y + 7, 220, 20);
             langSeg = new Segmented();
-            foreach (var n in Lang.Names) langSeg.Add(n, Ico.Gear);
+            foreach (var n in Lang.Names) langSeg.Add(n);
             langSeg.ItemClicked += i => langSeg.SelectedIndex = i;
             Ui.Add(c, langSeg, 240, y); y += 44;
             Ui.Label(c, "Updates", Theme.F13, Theme.TextSoft, 18, y + 4, 220, 20);
@@ -258,6 +258,14 @@ namespace RetroSync
                 c.SetBounds(0, y, cw, c.Height);
                 y += c.Height + 14;
             }
+        }
+
+        // Used by --page settings:<card title prefix> (screenshots / docs).
+        public void ScrollToCard(string prefix)
+        {
+            var c = cards.Find(x => x.Title != null && x.Title.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+            if (c == null) return;
+            body.AutoScrollPosition = new Point(0, c.Top - body.AutoScrollPosition.Y - 4);
         }
 
         public void ScrollToWake()

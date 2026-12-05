@@ -19,6 +19,75 @@ namespace RetroSync
             s.Wake.Credential = "1234567890123"; s.Wake.Nickname = "PS5-DEMO"; s.Wake.Mac = "demo"; s.Wake.PairedOn = "18/10/2026 22:40";
             s.Wake.AccountId = "1234567890123456789";
             s.Ui.StatusPollSeconds = 20;
+            s.BackupRoot = @"C:\RetroSync\backups";
+            s.Dolphin.PcUserDir = @"C:\Games\Dolphin\User"; s.Dolphin.Ps5UserDir = "/data/porpoise/saves/User";
+            s.Ps2.PcEmuDir = @"C:\Games\PCSX2"; s.Ps2.Ps5EmuDir = "/data/PCSX2";
+            s.Eden.PcSaveRoot = @"C:\Games\Eden\user\nand\user\save\0000000000000000";
+            s.Eden.PcProfile = "A1B2C3D4E5F60718293A4B5C6D7E8F90"; s.Eden.Ps5Profile = "1F2E3D4C5B6A79880716253443526170";
+            s.Xbox360.PcContentRoot = @"C:\Games\Xenia\content";
+            s.Xbox360.PcProfile = "E000111122223333"; s.Xbox360.Ps5Profile = "E0004444555566AA";
+            s.Recomp.Entries = new List<RecompEntry>
+            {
+                new RecompEntry { Id = "demosr", Name = "Saints Row: ReInstated", IconFile = "demo-sr.png", Ps5Path = "/mnt/usb0/homebrew/PPSA54107/saves", SlotMode = "xbox360",
+                    SlotLabels = new Dictionary<string, string> { { "demosr|545107D1|SR1S0002", "Before the final mission" } } },
+                new RecompEntry { Id = "demorc", Name = "Sample recomp game", IconFile = "demo-rc.png", Ps5Path = "/data/homebrew/PPSA00000/saves", PcPath = @"C:\Games\SampleRecomp\saves", SlotMode = "folders", SyncEnabled = true },
+            };
+        }
+
+        static SlotUnit U(string key, string display, string group, string slot, string header, Dir dir, string reason, double? pcH, double? psH, long size, bool conflict = false, bool identical = false, bool skip = false)
+        {
+            var u = new SlotUnit
+            {
+                Key = key, Display = display, Group = group, Slot = slot, HeaderName = header, Direction = dir, Reason = reason, Conflict = conflict, Identical = identical, Skip = skip,
+                PcExists = pcH.HasValue, Ps5Exists = psH.HasValue,
+                PcMtime = pcH.HasValue ? Ago(pcH.Value) : (DateTime?)null, Ps5Mtime = psH.HasValue ? Ago(psH.Value) : (DateTime?)null,
+                PcSize = pcH.HasValue ? size : 0, Ps5Size = psH.HasValue ? size : 0
+            };
+            u.Selected = dir != Dir.None && !skip && !conflict;
+            return u;
+        }
+
+        // Sample plans for the Switch and Xbox 360 pages (--demo).
+        public static SlotPlan SlotPlan(string page)
+        {
+            var plan = new SlotPlan { DryRun = true };
+            if (page == "eden")
+            {
+                plan.Units.Add(U("eden|0100152000022000", "Mario Kart 8 Deluxe  (0100152000022000)", "0100152000022000", "0100152000022000", null, Dir.ToPs5, Reasons.OnlyPc, 3, null, 80736));
+                plan.Units.Add(U("eden|01007EF00011E000", "The Legend of Zelda: Breath of the Wild  (01007EF00011E000)", "01007EF00011E000", "01007EF00011E000", null, Dir.ToPs5, Reasons.ChangedPc, 5, 30, 6299784));
+                plan.Units.Add(U("eden|01006A800016E000", "Super Smash Bros. Ultimate  (01006A800016E000)", "01006A800016E000", "01006A800016E000", null, Dir.ToPc, Reasons.FirstNewerPs5, 80, 20, 8262840));
+                plan.Units.Add(U("eden|01006BB00C6F0000", "The Legend of Zelda: Link's Awakening  (01006BB00C6F0000)", "01006BB00C6F0000", "01006BB00C6F0000", null, Dir.ToPs5, Reasons.OnlyPc, 40, null, 214464));
+                plan.Units.Add(U("eden|0100000000010000", "Super Mario Odyssey  (0100000000010000)", "0100000000010000", "0100000000010000", null, Dir.None, Reasons.Identical, 90, 90, 2194304, identical: true));
+            }
+            else
+            {
+                plan.Units.Add(U("x360|4D5307D2|SLOT0001", "4D5307D2 \u00B7 Kameo", "4D5307D2", "SLOT0001", "Kameo", Dir.ToPs5, Reasons.OnlyPc, 26, null, 9273));
+                plan.Units.Add(U("x360|545107D1|SR1S0002", "545107D1 \u00B7 Chapter 4 11.26.26 04:55:21", "545107D1", "SR1S0002", "Chapter 4 11.26.26 04:55:21", Dir.ToPc, Reasons.OnlyPs5, null, 8, 74752));
+                plan.Units.Add(U("x360|545107D1|SR1S0003", "545107D1 \u00B7 Chapter 2 11.26.26 04:32:07", "545107D1", "SR1S0003", "Chapter 2 11.26.26 04:32:07", Dir.None, "header without save data (orphan): skipped", null, null, 0, skip: true));
+                plan.Units.Add(U("x360|5454082B|RDR2SAVE0", "5454082B \u00B7 RDR2SAVE0.SAV", "5454082B", "RDR2SAVE0", null, Dir.ToPs5, Reasons.OnlyPc, 700, null, 74951));
+                plan.Units.Add(U("x360|4D5307F1|SLOT0001", "4D5307F1 \u00B7 Adventure 1", "4D5307F1", "SLOT0001", "Adventure 1", Dir.None, Reasons.Identical, 300, 300, 167900, identical: true));
+            }
+            return plan;
+        }
+
+        // Sample slots for the Recomp page (--demo).
+        public static SlotPlan RecompPlan(RecompEntry r, bool sync)
+        {
+            var plan = new SlotPlan { DryRun = true };
+            if (r.Id == "demosr")
+            {
+                plan.Units.Add(U("demosr|545107D1|SR1S0002", "545107D1 \u00B7 Chapter 4 11.26.26 04:55:21", "545107D1", "SR1S0002", "Chapter 4 11.26.26 04:55:21", Dir.None, "backup only (no PC folder)", null, 8, 74752));
+                plan.Units.Add(U("demosr|545107D1|SR1S0004", "545107D1 \u00B7 Rigging the Deck 12.02.26 19:15:59", "545107D1", "SR1S0004", "Rigging the Deck 12.02.26 19:15:59", Dir.None, "backup only (no PC folder)", null, 14, 41288));
+                plan.Units.Add(U("demosr|545107D1|SR1S0001", "545107D1 \u00B7 Chapter 1 11.25.26 21:02:40", "545107D1", "SR1S0001", "Chapter 1 11.25.26 21:02:40", Dir.None, "backup only (no PC folder)", null, 160, 37120));
+                plan.Units.Add(U("demosr|545107D1|SR1S0003", "545107D1 \u00B7 Chapter 2 11.26.26 04:32:07", "545107D1", "SR1S0003", "Chapter 2 11.26.26 04:32:07", Dir.None, "header without save data (orphan): skipped", null, null, 0, skip: true));
+            }
+            else
+            {
+                plan.Units.Add(U("demorc|slot1", "slot1", "", "slot1", null, Dir.ToPs5, Reasons.ChangedPc, 2, 40, 52224));
+                plan.Units.Add(U("demorc|slot2", "slot2", "", "slot2", null, Dir.ToPc, Reasons.ChangedPs5, 70, 6, 52224));
+                plan.Units.Add(U("demorc|slot3", "slot3", "", "slot3", null, Dir.None, Reasons.Identical, 90, 90, 52224, identical: true));
+            }
+            return plan;
         }
 
         static DateTime Ago(double hours) { return DateTime.UtcNow.AddHours(-hours); }
@@ -35,6 +104,9 @@ namespace RetroSync
             var now = DateTime.Now;
             ActivityLog.ReplaceForDemo(new List<ActivityEntry>
             {
+                new ActivityEntry { When = now.Date.AddHours(5).AddMinutes(20).Ticks, Kind = "Backup", Title = "Recomp \u00B7 Saints Row: ReInstated", Detail = "20261205-051500 game.zip", Status = "ok", Files = 4 },
+                new ActivityEntry { When = now.Date.AddHours(5).AddMinutes(12).Ticks, Kind = "Switch \u00B7 Eden", Title = "Switch \u00B7 Eden", Detail = "4 slot", Status = "ok", ToPs5 = 2, ToPc = 2, Files = 4 },
+                new ActivityEntry { When = now.Date.AddHours(5).AddMinutes(8).Ticks, Kind = "Xbox 360", Title = "Xbox 360", Detail = "Preview \u00B7 dry-run, 3 slots", Status = "dry" },
                 new ActivityEntry { When = now.Date.AddHours(5).AddMinutes(2).Ticks, Kind = "Saves", Title = "Sync Saves", Detail = "12 files \u00B7 Star Fox 64, Rayman 2 and others", Status = "ok", ToPs5 = 9, ToPc = 3, Files = 12, Bytes = 3565158 },
                 new ActivityEntry { When = now.Date.AddHours(4).AddMinutes(58).Ticks, Kind = "RetroArch", Title = "Preview", Detail = "Sync RetroArch \u00B7 dry-run, 7 differences", Status = "dry" },
                 new ActivityEntry { When = now.Date.AddDays(-1).AddHours(21).AddMinutes(40).Ticks, Kind = "PS2", Title = "Memory card PS2", Detail = "2 save PC \u2192 PS5 (mymc)", Status = "ok" },

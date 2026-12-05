@@ -167,7 +167,8 @@ namespace RetroSync
                     e.Cancel = true;
             };
             UpdateChips();
-            Navigate(startPage == "wake" ? "settings" : startPage ?? "dashboard");
+            Navigate(startPage == "wake" || (startPage != null && startPage.StartsWith("settings:")) ? "settings" : startPage ?? "dashboard");
+            if (startPage != null && startPage.StartsWith("settings:") && Demo.On) { var card = startPage.Substring(9); Shown += (s, e) => BeginInvoke(new Action(() => ((SettingsPage)pages["settings"]).ScrollToCard(card))); }
             if (startPage == "wakebusy" && Demo.On) Shown += (s, e) => BeginInvoke(new Action(() => { Navigate("dashboard"); ShowWake(BannerKind.Busy, "Wake PS5", "signal sent to " + Settings.FtpHost + " \u00B7 waiting for the FTP server (14 s of " + Settings.Wake.WaitSeconds + " s)\u2026", 8); }));
             if (startPage == "wake") Shown += (s, e) => BeginInvoke(new Action(() => ((SettingsPage)pages["settings"]).ScrollToWake()));
             FileLog.EnsureOpen();

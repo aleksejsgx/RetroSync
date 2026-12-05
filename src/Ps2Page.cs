@@ -27,8 +27,8 @@ namespace RetroSync
             get
             {
                 var c = S.Ps2;
-                string sub = "PCSX2 \u21C4 PS5SX2 \u00B7 \u201C" + c.CardName + "\u201D \u00B7 saves moved with mymc, cards always archived first";
-                return (formDry ? "PREVIEW (dry-run): analysis only, no card is written \u00B7 " : "") + sub;
+                string sub = "PCSX2 \u21C4 PS5SX2 \u00B7 \u201C" + c.CardName + "\u201D \u00B7 saves moved with mymc";
+                return (formDry ? Lang.T("Preview") + " \u00B7 " : "") + sub;
             }
         }
 
@@ -149,6 +149,7 @@ namespace RetroSync
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             };
             lv.HandleCreated += (s, e) => Theme.DarkScrollbars(lv);
+            DarkList.FillHeader(lv);
         }
 
         void Poll()

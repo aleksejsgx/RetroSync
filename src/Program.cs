@@ -72,6 +72,7 @@ namespace RetroSync
             Application.SetCompatibleTextRenderingDefault(false);
             // --demo: sample data for screenshots, nothing is read from or written to the PS5/RetroArch
             Demo.On = a.Contains("--demo");
+            if (Demo.On) { System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture; System.Threading.Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture; }
             MainWindow.StartHidden = (a.Contains("--minimized") || a.Contains("--tray")) && !Demo.On;
             int li = a.IndexOf("--lang");
             if (li >= 0 && li + 1 < a.Count) Lang.Forced = Lang.Normalize(a[li + 1]);

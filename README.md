@@ -47,9 +47,15 @@ Eden, Xbox 360 and Recomp are beta: confirm the Analyze preview before applying 
 
 ## Screenshots
 
-| Dashboard | RetroArch | PS2 | Backup | Remote power-on |
+English UI, dark theme, RetroSync 2.6.1 (sample data).
+
+| Dashboard | RetroArch | PS2 | Switch · Eden (beta) | Xbox 360 (beta) |
 |---|---|---|---|---|
-| ![Dashboard](docs/screenshots/1-dashboard.png) | ![RetroArch](docs/screenshots/2-retroarch.png) | ![PS2](docs/screenshots/3-ps2.png) | ![Backup](docs/screenshots/4-backup.png) | ![Wake](docs/screenshots/5-settings-wake.png) |
+| ![Dashboard](docs/screenshots/1-dashboard.png) | ![RetroArch](docs/screenshots/2-retroarch.png) | ![PS2](docs/screenshots/3-ps2.png) | ![Switch Eden](docs/screenshots/4-switch-eden.png) | ![Xbox 360](docs/screenshots/5-xbox360.png) |
+
+| Recomp (beta) | Backup | Settings · Switch / Xbox 360 | Settings · updates | Remote power-on |
+|---|---|---|---|---|
+| ![Recomp](docs/screenshots/6-recomp.png) | ![Backup](docs/screenshots/7-backup.png) | ![Settings Switch Xbox](docs/screenshots/8-settings-switch-xbox.png) | ![Settings updates](docs/screenshots/9-settings-updates.png) | ![Wake](docs/screenshots/10-settings-wake.png) |
 
 ## Requirements
 
