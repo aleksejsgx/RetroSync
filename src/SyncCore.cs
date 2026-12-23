@@ -50,7 +50,7 @@ namespace RetroSync
 
         public static string LocalJoin(string root, string rel)
         {
-            return Path.Combine(root, (rel ?? "").Replace('/', '\\'));
+            return Path.Combine(root, (rel ?? "").Replace('/', Path.DirectorySeparatorChar));
         }
 
         public static string StripBom(string s) { return s.Length > 0 && s[0] == '\uFEFF' ? s.Substring(1) : s; }
@@ -479,6 +479,8 @@ namespace RetroSync
     // the prefix list in settings (longest prefix wins). Core files also swap .dll <-> .so.
     class PathTranslator
     {
+        // PC-side separator: '\\' on Windows (unchanged), '/' on Linux.
+        static readonly char PcSep = Path.DirectorySeparatorChar;
         readonly List<KeyValuePair<string, string>> maps = new List<KeyValuePair<string, string>>();
         readonly AppSettings s;
 
@@ -488,7 +490,7 @@ namespace RetroSync
             foreach (var m in s.PathMappings)
             {
                 if (m == null || string.IsNullOrEmpty(m.Pc) || string.IsNullOrEmpty(m.Ps5)) continue;
-                string pc = m.Pc.Replace("{PC_ROOT}", s.PcRetroArchRoot).Replace('/', '\\').TrimEnd('\\');
+                string pc = m.Pc.Replace("{PC_ROOT}", s.PcRetroArchRoot).Replace('/', PcSep).Replace('\\', PcSep).TrimEnd(PcSep);
                 string ps = m.Ps5.Replace("{PS5_APP}", s.Ps5AppRoot).Replace('\\', '/').TrimEnd('/');
                 maps.Add(new KeyValuePair<string, string>(pc, ps));
             }
@@ -510,8 +512,8 @@ namespace RetroSync
         public string ToPs5(string pc, bool isCore)
         {
             if (string.IsNullOrEmpty(pc)) return pc;
-            string n = pc.Replace('/', '\\');
-            var best = maps.Where(m => HasPrefix(n, m.Key, '\\', StringComparison.OrdinalIgnoreCase)).OrderByDescending(m => m.Key.Length).FirstOrDefault();
+            string n = pc.Replace('/', PcSep).Replace('\\', PcSep);
+            var best = maps.Where(m => HasPrefix(n, m.Key, PcSep, StringComparison.OrdinalIgnoreCase)).OrderByDescending(m => m.Key.Length).FirstOrDefault();
             if (best.Key == null) return null;
             string r = best.Value + n.Substring(best.Key.Length).Replace('\\', '/');
             return isCore ? SwapExt(r, s.PcCoreExtension, s.Ps5CoreExtension) : r;
@@ -523,7 +525,7 @@ namespace RetroSync
             string n = ps.Replace('\\', '/');
             var best = maps.Where(m => HasPrefix(n, m.Value, '/', StringComparison.Ordinal)).OrderByDescending(m => m.Value.Length).FirstOrDefault();
             if (best.Key == null) return null;
-            string r = best.Key + n.Substring(best.Value.Length).Replace('/', '\\');
+            string r = best.Key + n.Substring(best.Value.Length).Replace('/', PcSep);
             return isCore ? SwapExt(r, s.Ps5CoreExtension, s.PcCoreExtension) : r;
         }
 
@@ -683,7 +685,7 @@ namespace RetroSync
 
         public void SaveBytes(string side, string rel, byte[] data)
         {
-            string dest = Path.Combine(SessionDir, side, rel.Replace('/', '\\'));
+            string dest = Path.Combine(SessionDir, side, rel.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(dest));
             File.WriteAllBytes(dest, data);
             Count++;
@@ -691,7 +693,7 @@ namespace RetroSync
 
         public void SaveLocal(string side, string rel, string file)
         {
-            string dest = Path.Combine(SessionDir, side, rel.Replace('/', '\\'));
+            string dest = Path.Combine(SessionDir, side, rel.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(dest));
             File.Copy(file, dest, true);
             Count++;

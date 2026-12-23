@@ -32,7 +32,7 @@ namespace RetroSync
             apply = new DarkButton("Apply", BtnKind.Primary, Ico.Check) { Height = 34 };
             apply.Click += (s, e) => Apply();
             openPc = new DarkButton("Open PC folder", BtnKind.Normal, Ico.Folder, true);
-            openPc.Click += (s, e) => { try { var p = pcFolder(S); if (Directory.Exists(p)) Process.Start("explorer.exe", "\"" + p + "\""); } catch { } };
+            openPc.Click += (s, e) => { try { var p = pcFolder(S); if (Directory.Exists(p)) Theme.OpenFolder("explorer.exe", "\"" + p + "\""); } catch { } };
             banner = new Banner();
             banner.Set(BannerKind.Neutral, title, intro);
             lv = new ListView { View = View.Details, CheckBoxes = true, FullRowSelect = true, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.F125, HideSelection = false };
@@ -194,7 +194,7 @@ namespace RetroSync
             protected override void WndProc(ref Message m)
             {
                 base.WndProc(ref m);
-                if (m.Msg != WM_PAINT) return;
+                if (m.Msg != WM_PAINT || !Theme.IsWindows) return;
                 try
                 {
                     int n = SendMessage(Handle, HDM_GETITEMCOUNT, IntPtr.Zero, IntPtr.Zero).ToInt32();

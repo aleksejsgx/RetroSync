@@ -26,7 +26,7 @@ namespace RetroSync
             clear = new DarkButton("Svuota", BtnKind.Ghost, Ico.Close, true);
             clear.Click += (s, e) => { W.LogLines.Clear(); box.Clear(); };
             folder = new DarkButton("Open backup folder", BtnKind.Normal, Ico.Folder, true);
-            folder.Click += (s, e) => { try { Directory.CreateDirectory(S.BackupRoot); Process.Start("explorer.exe", "\"" + S.BackupRoot + "\""); } catch (Exception ex) { W.Log("ERROR: " + ex.Message); } };
+            folder.Click += (s, e) => { try { Directory.CreateDirectory(S.BackupRoot); Theme.OpenFolder("explorer.exe", "\"" + S.BackupRoot + "\""); } catch (Exception ex) { W.Log("ERROR: " + ex.Message); } };
             Controls.Add(copy); Controls.Add(saveBtn); Controls.Add(clear); Controls.Add(folder);
             w.LogAdded += line => { box.AppendText(line + "\r\n"); };
         }

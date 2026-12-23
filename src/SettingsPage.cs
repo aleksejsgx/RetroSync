@@ -236,11 +236,11 @@ namespace RetroSync
             var open = Ui.Add(c, new DarkButton(Lang.T("Open RetroSync.settings.json", "Apri RetroSync.settings.json"), BtnKind.Normal, Ico.Folder, true), 18, y + 28);
             open.Click += (s, e) =>
             {
-                try { if (!File.Exists(SettingsStore.SettingsPath)) SettingsStore.Save(S); Process.Start("notepad.exe", "\"" + SettingsStore.SettingsPath + "\""); }
+                try { if (!File.Exists(SettingsStore.SettingsPath)) SettingsStore.Save(S); Theme.OpenFile("notepad.exe", "\"" + SettingsStore.SettingsPath + "\""); }
                 catch (Exception ex) { DarkDialog.Info(FindForm(), "Could not open", ex.Message, Ico.Warning, Theme.Warn); }
             };
             var folder = Ui.Add(c, new DarkButton(Lang.T("Open program folder", "Apri cartella del programma"), BtnKind.Normal, Ico.Folder, true), 28 + open.Width, y + 28);
-            folder.Click += (s, e) => { try { Process.Start("explorer.exe", "\"" + SettingsStore.ExeDir + "\""); } catch { } };
+            folder.Click += (s, e) => { try { Theme.OpenFolder("explorer.exe", "\"" + SettingsStore.ExeDir + "\""); } catch { } };
             c.Height = y + 72;
         }
 

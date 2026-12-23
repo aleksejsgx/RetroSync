@@ -64,7 +64,7 @@ namespace RetroSync
             var a = args.Select(x => x.ToLowerInvariant()).ToList();
             if (a.Contains("--dry-run") || a.Contains("/dry-run") || a.Contains("--dryrun") || a.Contains("--baseline") || a.Contains("--backup-ps5") || a.Contains("--wake") || a.Contains("--help") || a.Contains("/?"))
             {
-                AttachConsole(-1);
+                if (Theme.IsWindows) try { AttachConsole(-1); } catch { }
                 return Cli.Run(args);
             }
             // --minimized (used by "Start with Windows"): start hidden with only the tray icon.
@@ -79,27 +79,37 @@ namespace RetroSync
             int pi = a.IndexOf("--page");
             string page = pi >= 0 && pi + 1 < a.Count ? a[pi + 1] : null;
             // Single instance (GUI only): a second launch restores the existing window / tray and exits.
-            bool created;
-            using (var mutex = new System.Threading.Mutex(true, "Local\\RetroSync-SingleInstance", out created))
+            bool created = true;
+            // Linux (Mono): named mutexes are not shared between processes, so use an exclusive lock file instead.
+            if (!(Theme.IsWindows || Demo.On)) LinuxInstanceLock.TryAcquire(out created);
+                        using (var mutex = Theme.IsWindows ? new System.Threading.Mutex(true, "Local\\RetroSync-SingleInstance", out created) : null)
             {
                 if (!created && !Demo.On)
                 {
                     // let the running instance take the foreground, then ask it to show its window (also when it sits in the tray)
-                    try { AllowSetForegroundWindow(-1); } catch { }
-                    try { using (var ev = System.Threading.EventWaitHandle.OpenExisting("Local\\RetroSync-ShowWindow")) ev.Set(); } catch { }
+                    if (Theme.IsWindows) try { AllowSetForegroundWindow(-1); } catch { }
+                    if (Theme.IsWindows) { try { using (var ev = System.Threading.EventWaitHandle.OpenExisting("Local\\RetroSync-ShowWindow")) ev.Set(); } catch { } }
+                    else LinuxInstanceLock.RequestShow();
                     return 0;
                 }
-                MainWindow.ShowSignal = Demo.On ? null : new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\RetroSync-ShowWindow");
+                MainWindow.ShowSignal = Demo.On ? null : Theme.IsWindows ? new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\RetroSync-ShowWindow") : LinuxInstanceLock.NewShowSignal();
                 Application.Run(new MainWindow(page));
                 if (MainWindow.ShowSignal != null) { MainWindow.ShowSignal.Close(); MainWindow.ShowSignal = null; }
-                if (created) try { mutex.ReleaseMutex(); } catch { }
+                if (created && mutex != null) try { mutex.ReleaseMutex(); } catch { }
+                LinuxInstanceLock.Release();
             }
             if (RestartRequested)
             {
                 try
                 {
                     var keep = args.Where(x => !x.Equals("--minimized", StringComparison.OrdinalIgnoreCase) && !x.Equals("--tray", StringComparison.OrdinalIgnoreCase)).Select(x => "\"" + x + "\"");
-                    System.Diagnostics.Process.Start(Application.ExecutablePath, string.Join(" ", keep));
+                    if (Theme.IsWindows) System.Diagnostics.Process.Start(Application.ExecutablePath, string.Join(" ", keep));
+                    else
+                    {
+                        // Linux (Mono): start a new mono process running this assembly.
+                        var psi = new System.Diagnostics.ProcessStartInfo("mono", ("\"" + System.Reflection.Assembly.GetEntryAssembly().Location + "\" " + string.Join(" ", keep)).Trim()) { UseShellExecute = false };
+                        System.Diagnostics.Process.Start(psi);
+                    }
                 }
                 catch { }
             }
@@ -295,4 +305,78 @@ namespace RetroSync
             return rc;
         }
     }
+    // Linux single instance: Mono does not share named Mutex / EventWaitHandle between processes.
+    // The first instance holds an exclusive lock on a file in the temp folder; a second instance
+    // touches a "show" request file that the first instance polls (LinuxShowSignal).
+    static class LinuxInstanceLock
+    {
+        public static bool Held;
+        static int lockFd = -1;
+        static string Dir { get { return Path.GetTempPath(); } }
+        static string LockPath { get { return Path.Combine(Dir, "retrosync-" + Uid() + ".lock"); } }
+        public static string ShowPath { get { return Path.Combine(Dir, "retrosync-" + Uid() + ".show"); } }
+
+        [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)] static extern int open(string path, int flags, int mode);
+        [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)] static extern int flock(int fd, int operation);
+        [System.Runtime.InteropServices.DllImport("libc")] static extern int close(int fd);
+        const int O_RDWR = 2, O_CREAT = 64, LOCK_EX = 2, LOCK_NB = 4;
+
+        static string Uid()
+        {
+            try { return Environment.UserName ?? "user"; } catch { return "user"; }
+        }
+
+        // flock is released by the kernel when the process exits, so a crash leaves no stale lock.
+        public static bool TryAcquire(out bool created)
+        {
+            created = true;
+            try
+            {
+                int fd = open(LockPath, O_RDWR | O_CREAT, 384 /* 0600 */);
+                if (fd < 0) return false;                       // cannot lock: behave as a single instance
+                if (flock(fd, LOCK_EX | LOCK_NB) != 0) { close(fd); created = false; return false; }
+                lockFd = fd; Held = true;
+                try { if (File.Exists(ShowPath)) File.Delete(ShowPath); } catch { }
+                return true;
+            }
+            catch { return false; }
+        }
+
+        public static void RequestShow()
+        {
+            try { File.WriteAllText(ShowPath, DateTime.UtcNow.Ticks.ToString()); } catch { }
+        }
+
+        public static System.Threading.WaitHandle NewShowSignal()
+        {
+            return new LinuxShowSignal();
+        }
+
+        public static void Release()
+        {
+            if (lockFd < 0) return;
+            try { close(lockFd); } catch { }
+            lockFd = -1; Held = false;
+        }
+    }
+
+    class LinuxShowSignal : System.Threading.WaitHandle
+    {
+        public override bool WaitOne(int millisecondsTimeout)
+        {
+            int waited = 0;
+            while (true)
+            {
+                try
+                {
+                    if (File.Exists(LinuxInstanceLock.ShowPath)) { File.Delete(LinuxInstanceLock.ShowPath); return true; }
+                }
+                catch { }
+                if (millisecondsTimeout >= 0 && waited >= millisecondsTimeout) return false;
+                System.Threading.Thread.Sleep(250);
+                waited += 250;
+            }
+        }
+    }
 }
+

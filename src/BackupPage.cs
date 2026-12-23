@@ -118,7 +118,7 @@ namespace RetroSync
 
         static void Open(string dir)
         {
-            try { Directory.CreateDirectory(dir); Process.Start("explorer.exe", "\"" + dir + "\""); } catch { }
+            try { Directory.CreateDirectory(dir); Theme.OpenFolder("explorer.exe", "\"" + dir + "\""); } catch { }
         }
 
         // ------------------------------------------------------------------ PS5 mirror (v1: MainForm.StartMirror)

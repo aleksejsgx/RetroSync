@@ -119,7 +119,7 @@ namespace RetroSync
         {
             var res = new Dictionary<string, FileInfo>(StringComparer.OrdinalIgnoreCase);
             if (!Directory.Exists(dir)) return null;
-            string root = dir.TrimEnd('\\') + "\\";
+            string root = dir.TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
             foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
                 res[f.Substring(root.Length).Replace('\\', '/')] = new FileInfo(f);
             return res;
@@ -271,7 +271,7 @@ namespace RetroSync
 
         public static bool PcRetroArchRunning()
         {
-            return Process.GetProcesses().Any(p => p.ProcessName.StartsWith("retroarch", StringComparison.OrdinalIgnoreCase));
+            return Process.GetProcesses().Any(p => { try { return p.ProcessName.StartsWith("retroarch", StringComparison.OrdinalIgnoreCase); } catch { return false; } });   // a process may exit while the list is scanned
         }
 
         // ------------------------------------------------------------------ planning
@@ -496,8 +496,8 @@ namespace RetroSync
             if (cfg.Values.TryGetValue(key, out v) && !string.IsNullOrEmpty(v) && v != "default")
             {
                 if (v.StartsWith(":\\") || v.StartsWith(":/")) return v.Substring(2).Replace('\\', '/').Trim('/');
-                if (pc && v.StartsWith(S.PcRetroArchRoot.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
-                    return v.Substring(S.PcRetroArchRoot.TrimEnd('\\').Length + 1).Replace('\\', '/');
+                if (pc && v.StartsWith(S.PcRetroArchRoot.TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    return v.Substring(S.PcRetroArchRoot.TrimEnd('\\', '/').Length + 1).Replace('\\', '/');
                 string app = S.Ps5AppRoot.TrimEnd('/') + "/";
                 if (!pc && v.StartsWith(app)) return v.Substring(app.Length).Trim('/');
                 plan.Notes.Add(label + ": " + key + " = \"" + v + "\" is not inside the RetroArch folder, using \"" + fallback + "\".");

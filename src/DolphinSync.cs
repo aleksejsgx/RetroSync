@@ -194,7 +194,7 @@ namespace RetroSync
                 if (Directory.Exists(pcType))
                     foreach (var f in Directory.GetFiles(pcType, "*", SearchOption.AllDirectories))
                     {
-                        string rel = f.Substring(pcType.Length).TrimStart('\\').Replace('\\', '/');
+                        string rel = f.Substring(pcType.Length).TrimStart('\\', '/').Replace('\\', '/');
                         var parts = rel.Split('/');
                         if (parts.Length < 3 || !parts[1].Equals("data", StringComparison.OrdinalIgnoreCase)) continue;
                         if (Glob.AnyPath(D.Excludes, parts[parts.Length - 1])) continue;
@@ -209,7 +209,7 @@ namespace RetroSync
                     FileInfo f; RemoteEntry e;
                     pc.TryGetValue(rel, out f); psData.TryGetValue(rel, out e);
                     var it = new DolphinItem { Kind = "Wii", Key = "wii|" + type + "/" + rel, Display = "Wii " + WiiId(rel) + "  " + rel.Substring(rel.IndexOf('/') + 1) };
-                    it.PcPath = Path.Combine(pcType, rel.Replace('/', '\\'));
+                    it.PcPath = Path.Combine(pcType, rel.Replace('/', Path.DirectorySeparatorChar));
                     it.Ps5Path = psType + "/" + rel;
                     if (f != null) { it.PcExists = true; it.PcMtime = f.LastWriteTimeUtc; it.PcSize = f.Length; it.PcSha = Util.Sha(File.ReadAllBytes(f.FullName)); }
                     if (e != null)
@@ -292,7 +292,7 @@ namespace RetroSync
                 if (it.Direction == Dir.ToPs5)
                 {
                     var data = File.ReadAllBytes(it.PcPath);
-                    if (it.Ps5Exists) bk.SaveBytes("PS5", rel + "/" + Path.GetFileName(it.Ps5Path.Replace('/', '\\')), it.Ps5Data ?? Ftp.Download(it.Ps5Path));
+                    if (it.Ps5Exists) bk.SaveBytes("PS5", rel + "/" + Path.GetFileName(it.Ps5Path.Replace('\\', '/')), it.Ps5Data ?? Ftp.Download(it.Ps5Path));
                     int slash = it.Ps5Path.LastIndexOf('/');
                     Ftp.MakeDirs(it.Ps5Path.Substring(0, slash));
                     Ftp.Upload(it.Ps5Path, data);

@@ -25,7 +25,7 @@ namespace RetroSync
             apply = new DarkButton(Lang.T("Apply", "Applica"), BtnKind.Primary, Ico.Check) { Height = 34 };
             apply.Click += (s, e) => Apply();
             openPc = new DarkButton(Lang.T("Open Dolphin folder", "Apri cartella Dolphin"), BtnKind.Normal, Ico.Folder, true);
-            openPc.Click += (s, e) => { try { if (Directory.Exists(S.Dolphin.PcUserDir)) Process.Start("explorer.exe", "\"" + S.Dolphin.PcUserDir + "\""); } catch { } };
+            openPc.Click += (s, e) => { try { if (Directory.Exists(S.Dolphin.PcUserDir)) Theme.OpenFolder("explorer.exe", "\"" + S.Dolphin.PcUserDir + "\""); } catch { } };
             banner = new Banner();
             banner.Set(BannerKind.Neutral, "Dolphin \u21C4 Porpoise", "Press Analyze to compare GameCube GCI saves" + (S.Dolphin.SyncWii ? " and Wii title data" : "") + ". Nothing is written until you press Apply.");
             lv = new ListView { View = View.Details, CheckBoxes = true, FullRowSelect = true, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.F125, HideSelection = false };

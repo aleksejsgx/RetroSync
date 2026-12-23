@@ -78,7 +78,7 @@ namespace RetroSync
         NotifyIcon tray;
         bool exiting, trayHintShown;
         public static bool StartHidden;   // set by --minimized (autostart)
-        public static System.Threading.EventWaitHandle ShowSignal;  // second-instance restore (Program.cs)
+        public static System.Threading.WaitHandle ShowSignal;  // second-instance restore (Program.cs)
         AwakeHelper awake;
 
         public MainWindow(string startPage)

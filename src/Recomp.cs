@@ -393,7 +393,7 @@ namespace RetroSync
             analyze = new DarkButton("Analyze sync", BtnKind.Normal, Ico.Sync, true); analyze.Click += (s, e) => AnalyzeSync();
             apply = new DarkButton("Apply sync", BtnKind.Primary, Ico.Check, true); apply.Click += (s, e) => ApplySync();
             openBk = new DarkButton("Open backups", BtnKind.Normal, Ico.Folder, true);
-            openBk.Click += (s, e) => { var r = Current; if (r == null) return; try { var d = RecompBackup.Root(S, r); Directory.CreateDirectory(d); Process.Start("explorer.exe", "\"" + d + "\""); } catch { } };
+            openBk.Click += (s, e) => { var r = Current; if (r == null) return; try { var d = RecompBackup.Root(S, r); Directory.CreateDirectory(d); Theme.OpenFolder("explorer.exe", "\"" + d + "\""); } catch { } };
             banner = new Banner();
             banner.Set(BannerKind.Neutral, "Recomp", "Add an entry for each recomp or homebrew game: pick its PS5 save folder, then back up its slots.");
             foreach (Control c in new Control[] { entries, slots, add, edit, remove, refresh, rename, bkSlot, bkGame, analyze, apply, openBk, banner }) Controls.Add(c);

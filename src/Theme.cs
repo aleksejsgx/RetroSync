@@ -81,6 +81,22 @@ namespace RetroSync
 
         public static bool IsWindows { get { return Environment.OSVersion.Platform == PlatformID.Win32NT; } }
 
+        // "Open folder" / "open settings file" buttons: Explorer / Notepad on Windows, xdg-open on Linux.
+        // Callers pass the path in quotes (Explorer / Notepad command line); xdg-open needs the plain path.
+        static string Unquote(string p) { p = p ?? ""; return p.Length >= 2 && p[0] == '"' && p[p.Length - 1] == '"' ? p.Substring(1, p.Length - 2) : p; }
+
+        public static void OpenFolder(string windowsExe, string quotedDir)
+        {
+            if (IsWindows) System.Diagnostics.Process.Start(windowsExe, quotedDir);
+            else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", "\"" + Unquote(quotedDir) + "\"") { UseShellExecute = false });
+        }
+
+        public static void OpenFile(string windowsExe, string quotedFile)
+        {
+            if (IsWindows) System.Diagnostics.Process.Start(windowsExe, quotedFile);
+            else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", "\"" + Unquote(quotedFile) + "\"") { UseShellExecute = false });
+        }
+
         // DWMWA_USE_IMMERSIVE_DARK_MODE = 20 (19 on Windows 10 before 20H1); caption colour = 35 (Windows 11 only).
         public static void DarkTitleBar(IntPtr hwnd)
         {

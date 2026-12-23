@@ -1050,7 +1050,7 @@ namespace RetroSync
         // ---- azioni
         static bool PcsxRunning()
         {
-            return Process.GetProcesses().Any(pr => pr.ProcessName.StartsWith("pcsx2", StringComparison.OrdinalIgnoreCase));
+            return Process.GetProcesses().Any(pr => { try { return pr.ProcessName.StartsWith("pcsx2", StringComparison.OrdinalIgnoreCase); } catch { return false; } });   // a process may exit while the list is scanned
         }
 
         bool CheckEmulator()
