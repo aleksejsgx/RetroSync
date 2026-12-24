@@ -27,9 +27,12 @@ namespace RetroSync
 
         public static string Size(long b)
         {
-            if (b < 1024) return b + " B";
-            if (b < 1048576) return (b / 1024.0).ToString("0.#") + " KB";
-            return (b / 1048576.0).ToString("0.0") + " MB";
+            if (b < 0) b = 0;
+            if (b < 1024L) return b + " B";
+            if (b < 1048576L) return (b / 1024.0).ToString("0.#") + " KB";
+            if (b < 1073741824L) return (b / 1048576.0).ToString("0.0") + " MB";
+            if (b < 1099511627776L) return (b / 1073741824.0).ToString("0.00") + " GB";
+            return (b / 1099511627776.0).ToString("0.00") + " TB";
         }
 
         public static string JoinRel(string a, string b)

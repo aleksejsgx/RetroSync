@@ -1,14 +1,19 @@
 using System;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-// PS2 page: hosts the v1 memory card window (Ps2CardForm, logic unchanged) inside the nevern window.
-// Only presentation is adapted here: title row hidden, dark list header, dark progress bar, card widths.
+// PS2 page: collapsible Paths panel + embedded Ps2CardForm with uniform auto-check (RetroSync 3.0).
 namespace RetroSync
 {
     class Ps2Page : Page
     {
+        readonly PathsPanel paths;
+        readonly DarkTextField fLocal, fCard, fRemote, fMymc, fSkew, fPcEmu, fPsEmu;
+        readonly Toggle tInSave;
+        readonly Panel formHost;
+
         Ps2CardForm form;
         bool formDry;
         DarkProgress prog;
@@ -19,6 +24,23 @@ namespace RetroSync
 
         public Ps2Page(MainWindow w) : base(w, "ps2", "PS2 \u00B7 Memory card")
         {
+            paths = new PathsPanel();
+            fLocal = paths.AddFolderRow("Memory card folder on PC");
+            fCard = paths.AddTextRow("Card name", "my memory card.ps2", 280);
+            fRemote = paths.AddTextRow("Memory card folder on PS5", "/data/PCSX2");
+            fMymc = paths.AddFileRow("Path to mymc.exe", Lang.T("Programs") + "|*.exe", "", "Path to mymc.exe", "Used to merge individual saves inside .ps2 memory cards. If empty or missing, RetroSync falls back to copying the whole card.");
+            fSkew = paths.AddTextRow("Time tolerance (min)", "2", 90, "Time tolerance (min)", "Timestamps within this many minutes are treated as identical to avoid false conflicts between PC and PS5 clocks.");
+            tInSave = paths.AddToggleRow("Include the PS2 card in \u201CSync saves\u201D", true, "Include PS2 card", "When enabled, RetroArch 'Sync saves' also checks the PS2 memory card.");
+            fPcEmu = paths.AddFolderRow("PCSX2 data folder on PC", @"e.g. Documents\PCSX2 (backup only)");
+            fPsEmu = paths.AddTextRow("PS5SX2 data folder on PS5", "e.g. /data/PCSX2 (backup only)");
+            paths.ExpandedChanged += () => { DoLayout(); Invalidate(); };
+            paths.SaveClicked += SavePaths;
+            Controls.Add(paths);
+
+            formHost = new Panel { BackColor = Theme.Content };
+            Controls.Add(formHost);
+
+            LoadPaths();
             progTimer.Tick += (s, e) => Poll();
         }
 
@@ -32,25 +54,79 @@ namespace RetroSync
             }
         }
 
-        public override void Entered() { if (form == null) Open(false); }
+        void LoadPaths()
+        {
+            var c = S.Ps2 ?? new Ps2Settings();
+            fLocal.Text = c.LocalDir ?? "";
+            fCard.Text = c.CardName ?? "";
+            fRemote.Text = c.RemoteDir ?? "";
+            fMymc.Text = c.MymcPath ?? "";
+            fSkew.Text = c.SkewMin.ToString();
+            tInSave.SetSilently(c.IncludeInSyncSave);
+            fPcEmu.Text = c.PcEmuDir ?? "";
+            fPsEmu.Text = c.Ps5EmuDir ?? "";
+            bool ok = Demo.On || (!string.IsNullOrEmpty(c.LocalDir) && Directory.Exists(c.LocalDir));
+            string pc = string.IsNullOrEmpty(c.LocalDir) ? Lang.T("(not set)") : c.LocalDir;
+            string ps = string.IsNullOrEmpty(c.RemoteDir) ? Lang.T("(not set)") : c.RemoteDir;
+            paths.SetSummary("PC: " + pc + "  \u21C4  PS5: " + ps, !ok);
+        }
 
-        // fresh = start a new analysis (also recreates the window if the dry-run state changed)
+        void SavePaths()
+        {
+            int skew;
+            if (!int.TryParse(fSkew.Text.Trim(), out skew) || skew < 0 || skew > 1440)
+            {
+                DarkDialog.Info(FindForm(), "Settings", Lang.T("Time tolerance must be a number of minutes (0-1440)."), Ico.Warning, Theme.Warn);
+                return;
+            }
+            var c = S.Ps2;
+            c.LocalDir = fLocal.Text.Trim().TrimEnd('\\');
+            c.CardName = fCard.Text.Trim();
+            c.RemoteDir = "/" + fRemote.Text.Trim().Replace('\\', '/').Trim('/');
+            c.MymcPath = fMymc.Text.Trim();
+            c.SkewMin = skew;
+            c.IncludeInSyncSave = tInSave.Checked;
+            c.PcEmuDir = fPcEmu.Text.Trim().TrimEnd('\\');
+            c.Ps5EmuDir = fPsEmu.Text.Trim().Length == 0 ? "" : "/" + fPsEmu.Text.Trim().Replace('\\', '/').Trim('/');
+            if (!Demo.On) { try { SettingsStore.Save(S); W.Log("[PS2] Paths saved."); } catch (Exception ex) { DarkDialog.Info(FindForm(), "Settings", ex.Message, Ico.Warning, Theme.Warn); return; } }
+            LoadPaths();
+            bool ok = Demo.On || (!string.IsNullOrEmpty(c.LocalDir) && Directory.Exists(c.LocalDir));
+            if (ok) paths.SetExpanded(false);
+            W.SettingsSaved();
+            if (Visible) Open(true);
+        }
+
+        public override void Entered()
+        {
+            LoadPaths();
+            bool pcOk = Demo.On || (!string.IsNullOrEmpty(S.Ps2.LocalDir) && Directory.Exists(S.Ps2.LocalDir));
+            if (!pcOk) paths.SetExpanded(true);
+            if (form == null) Open(false);
+        }
+
         public void Open(bool fresh)
         {
             if (form != null && !fresh && formDry == W.DryRun) return;
             if (form != null && form.IsBusy && !Demo.On) return;
-            Create();
-            if (!Demo.On) form.StartAnalysis();   // no-op if the window already started it on Shown
+            bool pcOk = Demo.On || (!string.IsNullOrEmpty(S.Ps2.LocalDir) && Directory.Exists(S.Ps2.LocalDir));
+            bool shouldAuto = !Demo.On && pcOk && (fresh || W.CanAutoAnalyze);
+            Create(shouldAuto);
+            if (!Demo.On)
+            {
+                if (!pcOk) form.ShowNotice(Lang.T("Paths required"), Lang.T("Set the PS2 memory card folder on the PC above and press Save."), Theme.Warn);
+                else if (!shouldAuto) form.ShowNotice(Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or press Recheck when ready."), Theme.Muted);
+                else form.StartAnalysis();
+            }
         }
 
-        void Create()
+        void Create(bool autoAnalyze)
         {
-            if (form != null) { Controls.Remove(form); form.Dispose(); form = null; }
+            if (form != null) { formHost.Controls.Remove(form); form.Dispose(); form = null; }
             formDry = W.DryRun;
             origBar = null; cardA = cardB = null; lastBusy = false;
-            form = new Ps2CardForm(S, formDry) { TopLevel = false, FormBorderStyle = FormBorderStyle.None, Dock = DockStyle.Fill, ShowInTaskbar = false };
+            form = new Ps2CardForm(S, formDry) { TopLevel = false, FormBorderStyle = FormBorderStyle.None, Dock = DockStyle.Fill, ShowInTaskbar = false, AutoAnalyzeOnShow = autoAnalyze };
             form.LogHook = OnLog;
-            // hide the title + subtitle row (the page header shows them), move the rest up
+            form.HideSettingsButton();
             foreach (Control c in form.Controls.Cast<Control>().ToList())
             {
                 if (c is Label && c.Top < 70) { c.Visible = false; continue; }
@@ -74,7 +150,7 @@ namespace RetroSync
                 form.Controls.Add(prog); prog.BringToFront();
             }
             form.Resize += (s, e) => FitCards();
-            foreach (var l in AllLabels(form)) l.UseMnemonic = false;   // "Ratchet & Clank"
+            foreach (var l in AllLabels(form)) l.UseMnemonic = false;
             foreach (var b in form.Controls.OfType<Button>())
             {
                 var btn = b; var orig = b.BackColor;
@@ -85,8 +161,8 @@ namespace RetroSync
                 };
                 btn.EnabledChanged += upd; upd(null, EventArgs.Empty);
             }
-            Controls.Add(form);
-            if (Demo.On) Demo.FillPs2(form);   // before Show(): the window's own Shown -> Analyze then finds it busy
+            formHost.Controls.Add(form);
+            if (Demo.On) Demo.FillPs2(form);
             form.Show();
             FitCards();
             progTimer.Start();
@@ -114,7 +190,6 @@ namespace RetroSync
             }
         }
 
-        // columns scaled to fill the list, so no light header area is left on the right
         static void FitColumns(ListView lv, int[] baseW)
         {
             int total = baseW.Sum(), avail = lv.ClientSize.Width - 2;
@@ -160,7 +235,6 @@ namespace RetroSync
             if (b != lastBusy && !Demo.On)
             {
                 lastBusy = b;
-                // the PS2 window runs its own work; keep the rest of the app from starting a second sync meanwhile
                 W.SetBusy(b);
             }
         }
@@ -177,12 +251,27 @@ namespace RetroSync
 
         public override void DryRunChanged()
         {
-            if (form != null && (!form.IsBusy || Demo.On) && formDry != W.DryRun && Visible) Open(true);
+            if (form != null && (!form.IsBusy || Demo.On) && formDry != W.DryRun)
+            {
+                if (Visible) Open(true);
+                else { formHost.Controls.Remove(form); form.Dispose(); form = null; }
+            }
             W.HeaderChanged();
         }
 
-        public override void SettingsChanged() { if (form != null && !form.IsBusy) { Controls.Remove(form); form.Dispose(); form = null; } }
+        public override void SettingsChanged()
+        {
+            LoadPaths();
+            if (form != null && !form.IsBusy) { formHost.Controls.Remove(form); form.Dispose(); form = null; }
+        }
 
-        protected override void DoLayout() { }
+        protected override void DoLayout()
+        {
+            int ph = paths.PreferredHeight;
+            paths.SetBounds(0, 0, Width, ph);
+            int y = ph + 8;
+            formHost.SetBounds(0, y, Width, Math.Max(120, Height - y));
+            FitCards();
+        }
     }
 }

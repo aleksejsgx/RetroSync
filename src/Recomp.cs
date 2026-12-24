@@ -213,12 +213,19 @@ namespace RetroSync
             KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) { DialogResult = DialogResult.Cancel; Close(); } };
         }
 
-        protected DarkTextField Field(string label, string value, ref int y, string placeholder = null, int labelW = 170)
+        protected DarkTextField Field(string label, string value, ref int y, string placeholder = null, int labelW = 240, string helpBody = null)
         {
             Ui.Label(this, label, Theme.F13, Theme.TextSoft, 20, y + 7, labelW - 10, 20);
             var f = new DarkTextField(value ?? "", placeholder) { BackColor = Theme.Card };
-            f.SetBounds(20 + labelW, y, ClientSize.Width - 40 - labelW, 32);
+            int helpW = !string.IsNullOrEmpty(helpBody) ? 26 : 0;
+            f.SetBounds(20 + labelW, y, ClientSize.Width - 40 - labelW - helpW, 32);
             Controls.Add(f);
+            if (helpW > 0)
+            {
+                var hb = new HelpBadge(label, helpBody) { BackColor = Theme.Card };
+                hb.Location = new Point(f.Right + 8, y + 7);
+                Controls.Add(hb);
+            }
             y += 40;
             return f;
         }
@@ -265,16 +272,16 @@ namespace RetroSync
         readonly PictureBox pic;
         string pickedIcon;
 
-        public RecompEditDialog(RecompEntry r, bool isNew) : base(isNew ? "Add recomp entry" : "Edit recomp entry", 760, 640)
+        public RecompEditDialog(RecompEntry r, bool isNew) : base(isNew ? "Add recomp entry" : "Edit recomp entry", 840, 650)
         {
             R = r;
             int y = 24;
             name = Field("Name tag", r.Name, ref y, "e.g. My recomp game");
-            Ui.Label(this, "Icon / image", Theme.F13, Theme.TextSoft, 20, y + 20, 160, 20);
-            pic = new PictureBox { Location = new Point(190, y), Size = new Size(64, 64), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Theme.Field, Image = RecompIcons.Load(r) };
+            Ui.Label(this, "Icon / image", Theme.F13, Theme.TextSoft, 20, y + 20, 230, 20);
+            pic = new PictureBox { Location = new Point(260, y), Size = new Size(64, 64), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Theme.Field, Image = RecompIcons.Load(r) };
             Controls.Add(pic);
             var pick = new DarkButton("Choose image\u2026", BtnKind.Normal, Ico.Folder, true) { BackColor = Theme.Card };
-            pick.Location = new Point(266, y + 18);
+            pick.Location = new Point(336, y + 18);
             pick.Click += (s, e) =>
             {
                 using (var d = new OpenFileDialog { Filter = Lang.T("Images") + "|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico" })
@@ -292,7 +299,7 @@ namespace RetroSync
             y += 76;
             ps5 = Field("PS5 save folder", r.Ps5Path, ref y, "/mnt/usb0/homebrew/PPSAxxxxx/saves");
             var usb = new DarkButton("Use /mnt/usb0 (external drive)", BtnKind.Normal, null, true) { BackColor = Theme.Card };
-            usb.Location = new Point(190, y - 4);
+            usb.Location = new Point(260, y - 4);
             usb.Click += (s, e) => ps5.Text = SwapRoot(ps5.Text, true);
             var dat = new DarkButton("Use /data (internal)", BtnKind.Normal, null, true) { BackColor = Theme.Card };
             dat.Location = new Point(usb.Right + 8, y - 4);
@@ -301,23 +308,29 @@ namespace RetroSync
             y += 34;
             pc = Field("PC save folder (optional)", r.PcPath, ref y, Lang.T("only needed for sync or to back up a PC copy"));
             pc.AddBrowse(() => { using (var d = new FolderBrowserDialog { SelectedPath = pc.Text }) if (d.ShowDialog(this) == DialogResult.OK) pc.Text = d.SelectedPath; });
-            inc = Field("Include (globs)", string.Join("; ", r.Includes ?? new List<string>()), ref y, Lang.T("empty = everything, e.g. *.dat; *.sav"));
-            exc = Field("Exclude (globs)", string.Join("; ", r.Excludes ?? new List<string>()), ref y, "*.tmp; cache/**");
-            extra = Field("Extra backup paths", string.Join("; ", r.ExtraBackupPaths ?? new List<string>()), ref y, Lang.T("next to the save folder, e.g. UserData; menu.ini"));
-            Ui.Label(this, "Slots", Theme.F13, Theme.TextSoft, 20, y + 7, 160, 20);
+            inc = Field("Include (globs)", string.Join("; ", r.Includes ?? new List<string>()), ref y, Lang.T("empty = everything, e.g. *.dat; *.sav"), 240, "Optional semicolon-separated glob patterns of files to include (leave empty to include all save files).");
+            exc = Field("Exclude (globs)", string.Join("; ", r.Excludes ?? new List<string>()), ref y, "*.tmp; cache/**", 240, "Semicolon-separated glob patterns to skip during backup and sync (e.g. cache/**; *.tmp).");
+            extra = Field("Extra backup paths", string.Join("; ", r.ExtraBackupPaths ?? new List<string>()), ref y, Lang.T("next to the save folder, e.g. UserData; menu.ini"), 240, "Extra files or folders relative to the game root (e.g. UserData, menu.ini) to include in whole-game zip backups.");
+            Ui.Label(this, "Slots", Theme.F13, Theme.TextSoft, 20, y + 7, 230, 20);
             mode = new Segmented { BackColor = Theme.Card };
             mode.Add("Automatic", Ico.Search); mode.Add("Xbox 360 layout", Ico.Gamepad); mode.Add("Folders / files", Ico.Folder);
             mode.SelectedIndex = r.SlotMode == "xbox360" ? 1 : r.SlotMode == "folders" ? 2 : 0;
             mode.ItemClicked += i => mode.SelectedIndex = i;
-            mode.Location = new Point(190, y);
+            mode.Location = new Point(260, y);
             Controls.Add(mode);
+            var modeHelp = new HelpBadge("Slots", "Automatic detects Xbox 360 layout (headers + save files) or falls back to Folders / files.") { BackColor = Theme.Card };
+            modeHelp.Location = new Point(mode.Right + 8, y + 9);
+            Controls.Add(modeHelp);
             y += 44;
-            depth = Field("Slot depth (folders mode)", r.SlotDepth.ToString(), ref y, "1");
+            depth = Field("Slot depth (folders mode)", r.SlotDepth.ToString(), ref y, "1", 240, "Folder nesting depth used to group slots when in Folders / files mode (1 = immediate subfolders/files).");
             sync = new Toggle("Sync with the PC folder (beta) \u2014 off = backup only", r.SyncEnabled) { BackColor = Theme.Card };
-            sync.Location = new Point(190, y + 4);
+            sync.Location = new Point(260, y + 4);
             Controls.Add(sync);
+            var syncHelp = new HelpBadge("Sync (beta)", "When off, Recomp only creates dated zip backups on the PC. Turn on to enable two-way sync with the PC save folder.") { BackColor = Theme.Card };
+            syncHelp.Location = new Point(sync.Right + 6, y + 7);
+            Controls.Add(syncHelp);
             y += 36;
-            Ui.Label(this, "Game folders are never renamed: slot labels are stored by RetroSync.", Theme.F12, Theme.Muted, 190, y, 540, 20);
+            Ui.Label(this, "Game folders are never renamed: slot labels are stored by RetroSync.", Theme.F12, Theme.Muted, 260, y, 540, 20);
             Buttons(Commit);
         }
 
@@ -375,7 +388,7 @@ namespace RetroSync
             icons = new ImageList { ImageSize = new Size(32, 32), ColorDepth = ColorDepth.Depth32Bit };
             entries = new ListView { View = View.Details, FullRowSelect = true, HeaderStyle = ColumnHeaderStyle.None, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.F13, HideSelection = false, MultiSelect = false, SmallImageList = icons };
             entries.Columns.Add("", 240);
-            entries.SelectedIndexChanged += (s, e) => { plan = null; slots.Items.Clear(); UpdateButtons(); var r = Current; if (r != null) ListSlots(); };
+            entries.SelectedIndexChanged += (s, e) => { plan = null; slots.Items.Clear(); UpdateButtons(); var r = Current; if (r != null) { if (Demo.On || W.CanAutoAnalyze) ListSlots(); else banner.Set(BannerKind.Neutral, r.Name, Lang.T("PS5 not online — start FTP or press Refresh slots when ready.")); } };
             entries.DoubleClick += (s, e) => Edit();
             entries.HandleCreated += (s, e) => Theme.DarkScrollbars(entries);
             slots = new ListView { View = View.Details, CheckBoxes = true, FullRowSelect = true, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.F125, HideSelection = false };
@@ -408,17 +421,20 @@ namespace RetroSync
 
         protected override void DoLayout()
         {
-            int lw = 230;
-            add.Location = new Point(0, 0); edit.Location = new Point(add.Right + 6, 0); remove.Location = new Point(edit.Right + 6, 0);
-            entries.SetBounds(0, 40, lw, Height - 40);
+            int lw = 240;
+            int leftBottom = Ui.LayoutWrap(0, 0, lw, 6, 6, add, edit, remove);
+            int entriesTop = leftBottom + 10;
+            entries.SetBounds(0, entriesTop, lw, Math.Max(80, Height - entriesTop));
             entries.Columns[0].Width = lw - 6;
+
             int x = lw + 16;
-            refresh.Location = new Point(x, 0); rename.Location = new Point(refresh.Right + 6, 0);
-            bkSlot.Location = new Point(rename.Right + 6, 0); bkGame.Location = new Point(bkSlot.Right + 6, 0);
-            analyze.Location = new Point(x, 40); apply.Location = new Point(analyze.Right + 6, 40);
-            openBk.Location = new Point(Width - openBk.Width, 0);
-            banner.SetBounds(x, 80, Width - x, 58);
-            slots.SetBounds(x, 148, Width - x, Height - 148);
+            int rw = Math.Max(200, Width - x);
+            int row1Bottom = Ui.LayoutToolbar(x, 0, rw, 6, 6, new Control[] { refresh, rename, bkSlot, bkGame }, new Control[] { openBk });
+            int row2Bottom = Ui.LayoutWrap(x, row1Bottom + 6, rw, 6, 6, analyze, apply);
+            int bannerY = row2Bottom + 10;
+            banner.SetBounds(x, bannerY, rw, 54);
+            int slotsY = bannerY + 64;
+            slots.SetBounds(x, slotsY, rw, Math.Max(80, Height - slotsY));
             int w = slots.ClientSize.Width;
             if (w > 500)
             {
@@ -440,9 +456,21 @@ namespace RetroSync
             openBk.Enabled = r != null;
         }
 
-        public override void Entered() { if (Demo.On && entries.Items.Count > 0 && plan == null) { if (entries.SelectedItems.Count == 0) entries.Items[0].Selected = true; else ListSlots(); } }
+        public override void Entered()
+        {
+            if (entries.Items.Count > 0 && plan == null)
+            {
+                if (entries.SelectedItems.Count == 0) entries.Items[0].Selected = true;
+                else if (Demo.On || W.CanAutoAnalyze) ListSlots();
+                else banner.Set(BannerKind.Neutral, Current != null ? Current.Name : "Recomp", Lang.T("PS5 not online — start FTP or press Refresh slots when ready."));
+            }
+        }
         public override void BusyChanged(bool busy) { UpdateButtons(); }
-        public override void DryRunChanged() { plan = null; slots.Items.Clear(); UpdateButtons(); }
+        public override void DryRunChanged()
+        {
+            if (Visible && planIsSync && plan != null && !W.Busy && planDry != W.DryRun) { AnalyzeSync(); return; }
+            if (planIsSync) { plan = null; slots.Items.Clear(); UpdateButtons(); }
+        }
         public override void SettingsChanged() { FillEntries(); }
 
         void FillEntries()

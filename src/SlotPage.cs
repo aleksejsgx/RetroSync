@@ -12,6 +12,9 @@ namespace RetroSync
 {
     class SlotPage : Page
     {
+        readonly PathsPanel paths;
+        readonly DarkTextField fPc, fPs5, fPcProf, fPsProf;
+        readonly Toggle tRewrite;
         readonly Banner banner;
         readonly DarkButton analyze, apply, openPc;
         readonly ListView lv;
@@ -27,6 +30,28 @@ namespace RetroSync
         {
             pageKey = key; logTag = "[" + title + "] "; this.subtitle = subtitle; this.intro = intro; this.closeHint = closeHint;
             this.make = make; this.pcFolder = pcFolder;
+            paths = new PathsPanel();
+            if (key == "eden")
+            {
+                fPc = paths.AddFolderRow("Eden save folder on PC", @"e.g. <Eden>\user\nand\user\save\0000000000000000");
+                fPs5 = paths.AddTextRow("ProsperoEden save folder on PS5", "/data/prosperoeden/user/nand/user/save/0000000000000000");
+                fPcProf = paths.AddTextRow("PC profile (user id)", "empty = the only profile found", 360, "PC profile (user id)", "32-character profile folder ID inside the save root. Leave empty if you only have one profile.");
+                fPsProf = paths.AddTextRow("PS5 profile (user id)", "empty = the only profile found", 360, "PS5 profile (user id)", "32-character profile folder ID on the PS5. Leave empty if you only have one profile.");
+                paths.AddNote("The save folder must end with nand\\user\\save\\0000000000000000. Device saves are not synced.");
+            }
+            else
+            {
+                fPc = paths.AddFolderRow("Xenia content folder on PC", @"e.g. <Xenia>\content (see 'Content root' in xenia.log)");
+                fPs5 = paths.AddTextRow("PS5X360 saves folder on PS5", "/data/homebrew/PPSA50011/saves");
+                fPcProf = paths.AddTextRow("PC profile (XUID)", "empty = the only profile found", 360, "PC profile (XUID)", "16-character Xbox 360 profile XUID folder on the PC. Leave empty if only one profile exists.");
+                fPsProf = paths.AddTextRow("PS5 profile (XUID)", "empty = the only profile found", 360, "PS5 profile (XUID)", "16-character Xbox 360 profile XUID folder on the PS5. Leave empty if only one profile exists.");
+                tRewrite = paths.AddToggleRow("Write the destination profile into copied headers", true, "Rewrite header profile", "Updates the profile XUID inside copied Xbox 360 .header files so the destination emulator accepts the save.");
+                paths.AddNote("Each save slot is copied together with its header. Profile data (.gpd, achievements) is only backed up.");
+            }
+            paths.ExpandedChanged += () => { DoLayout(); Invalidate(); };
+            paths.SaveClicked += SavePaths;
+            Controls.Add(paths);
+
             analyze = new DarkButton("Analyze", BtnKind.Normal, Ico.Search) { Height = 34 };
             analyze.Click += (s, e) => Analyze();
             apply = new DarkButton("Apply", BtnKind.Primary, Ico.Check) { Height = 34 };
@@ -40,20 +65,91 @@ namespace RetroSync
             lv.ItemChecked += (s, e) => { var it = e.Item.Tag as SlotUnit; if (it != null) { it.Selected = e.Item.Checked && it.Direction != Dir.None && !it.Skip; } UpdateButtons(); };
             DarkList.Style(lv, true, Theme.F125);
             Controls.Add(analyze); Controls.Add(apply); Controls.Add(openPc); Controls.Add(banner); Controls.Add(lv);
+            LoadPaths();
             UpdateButtons();
         }
 
-        public override void Entered() { if (Demo.On && plan == null) Analyze(); }
+        void LoadPaths()
+        {
+            string pcVal, psVal;
+            if (pageKey == "eden")
+            {
+                var ed = S.Eden ?? new EdenSettings();
+                fPc.Text = ed.PcSaveRoot ?? ""; fPs5.Text = ed.Ps5SaveRoot ?? "";
+                fPcProf.Text = ed.PcProfile ?? ""; fPsProf.Text = ed.Ps5Profile ?? "";
+                pcVal = ed.PcSaveRoot; psVal = ed.Ps5SaveRoot;
+            }
+            else
+            {
+                var xb = S.Xbox360 ?? new X360Settings();
+                fPc.Text = xb.PcContentRoot ?? ""; fPs5.Text = xb.Ps5SavesRoot ?? "";
+                fPcProf.Text = xb.PcProfile ?? ""; fPsProf.Text = xb.Ps5Profile ?? "";
+                if (tRewrite != null) tRewrite.SetSilently(xb.RewriteHeaderProfile);
+                pcVal = xb.PcContentRoot; psVal = xb.Ps5SavesRoot;
+            }
+            bool ok = Demo.On || (!string.IsNullOrEmpty(pcVal) && Directory.Exists(pcVal));
+            paths.SetSummary("PC: " + (string.IsNullOrEmpty(pcVal) ? Lang.T("(not set)") : pcVal) + "  ⇄  PS5: " + (string.IsNullOrEmpty(psVal) ? Lang.T("(not set)") : psVal), !ok);
+        }
 
-        public override string Subtitle { get { return (W.DryRun ? Lang.T("Preview") + " \u00B7 " : "") + Lang.T(subtitle); } }
+        void SavePaths()
+        {
+            if (pageKey == "eden")
+            {
+                if (S.Eden == null) S.Eden = new EdenSettings();
+                S.Eden.PcSaveRoot = fPc.Text.Trim().TrimEnd('\\');
+                S.Eden.Ps5SaveRoot = fPs5.Text.Trim().Length == 0 ? new EdenSettings().Ps5SaveRoot : "/" + fPs5.Text.Trim().Replace('\\', '/').Trim('/');
+                S.Eden.PcProfile = fPcProf.Text.Trim().ToUpperInvariant();
+                S.Eden.Ps5Profile = fPsProf.Text.Trim().ToUpperInvariant();
+            }
+            else
+            {
+                if (S.Xbox360 == null) S.Xbox360 = new X360Settings();
+                S.Xbox360.PcContentRoot = fPc.Text.Trim().TrimEnd('\\');
+                S.Xbox360.Ps5SavesRoot = fPs5.Text.Trim().Length == 0 ? new X360Settings().Ps5SavesRoot : "/" + fPs5.Text.Trim().Replace('\\', '/').Trim('/');
+                S.Xbox360.PcProfile = fPcProf.Text.Trim().ToUpperInvariant();
+                S.Xbox360.Ps5Profile = fPsProf.Text.Trim().ToUpperInvariant();
+                if (tRewrite != null) S.Xbox360.RewriteHeaderProfile = tRewrite.Checked;
+            }
+            if (!Demo.On) { try { SettingsStore.Save(S); W.Log(logTag + "Paths saved."); } catch (Exception ex) { DarkDialog.Info(FindForm(), "Settings", ex.Message, Ico.Warning, Theme.Warn); return; } }
+            LoadPaths();
+            var p = pcFolder(S);
+            bool ok = Demo.On || (!string.IsNullOrEmpty(p) && Directory.Exists(p));
+            if (ok) paths.SetExpanded(false);
+            W.SettingsSaved();
+            if (Visible && ok && W.CanAutoAnalyze) Analyze();
+        }
+
+        public override void Entered()
+        {
+            LoadPaths();
+            if (Demo.On) { if (plan == null) Analyze(); return; }
+            var p = pcFolder(S);
+            bool pcOk = !string.IsNullOrEmpty(p) && Directory.Exists(p);
+            if (!pcOk)
+            {
+                paths.SetExpanded(true);
+                banner.Set(BannerKind.Warn, Lang.T("Paths required"), Lang.T("Set the PC save folder above and press Save."));
+                return;
+            }
+            if (plan == null && !W.Busy)
+            {
+                if (W.CanAutoAnalyze) Analyze();
+                else banner.Set(BannerKind.Neutral, Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or press Analyze when ready."));
+            }
+        }
+
+        public override string Subtitle { get { return (W.DryRun ? Lang.T("Preview") + " · " : "") + Lang.T(subtitle); } }
 
         protected override void DoLayout()
         {
-            analyze.Location = new Point(0, 0);
-            apply.Location = new Point(analyze.Right + 8, 0);
-            openPc.Location = new Point(Width - openPc.Width, 4);
-            banner.SetBounds(0, 44, Width, 58);
-            lv.SetBounds(0, 112, Width, Height - 112);
+            int ph = paths.PreferredHeight;
+            paths.SetBounds(0, 0, Width, ph);
+            int ty = ph + 10;
+            int barBottom = Ui.LayoutToolbar(0, ty, Width, 8, 6, new Control[] { analyze, apply }, new Control[] { openPc });
+            int by = barBottom + 10;
+            banner.SetBounds(0, by, Width, 54);
+            int ly = by + 64;
+            lv.SetBounds(0, ly, Width, Math.Max(80, Height - ly));
             int w = lv.ClientSize.Width;
             if (w > 700)
             {
@@ -69,8 +165,13 @@ namespace RetroSync
         }
 
         public override void BusyChanged(bool busy) { UpdateButtons(); }
-        public override void DryRunChanged() { plan = null; lv.Items.Clear(); UpdateButtons(); W.HeaderChanged(); }
-        public override void SettingsChanged() { plan = null; if (lv != null) lv.Items.Clear(); }
+        public override void DryRunChanged()
+        {
+            W.HeaderChanged();
+            if (Visible && plan != null && !W.Busy && planDry != W.DryRun) { Analyze(); return; }
+            plan = null; lv.Items.Clear(); UpdateButtons();
+        }
+        public override void SettingsChanged() { plan = null; if (lv != null) lv.Items.Clear(); LoadPaths(); }
 
         public void Analyze()
         {

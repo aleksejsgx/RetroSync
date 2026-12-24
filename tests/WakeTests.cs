@@ -85,7 +85,7 @@ namespace RetroSync
                 Check("session: CanSignIn true when both keys present", RpSession.CanSignIn(new WakeSettings { RegistKey = "3132333435363738", RpKey = "1395c8cc7eca16fe982eb22e527ba3da" }));
                 Check("session: CanSignIn false without RP-Key", !RpSession.CanSignIn(new WakeSettings { RegistKey = "3132333435363738", RpKey = "" }));
                 Check("awake: built helper ELF present", AwakeHelper.LoadElf().Length > 1000, AwakeHelper.LoadElf().Length + " bytes");
-                Check("version is 2.2.3", Program.Version == "2.2.3");
+                Check("version is 3.0.0", Program.Version == "3.0.0");
             }
 
             FakeDdp();

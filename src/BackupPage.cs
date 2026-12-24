@@ -13,7 +13,10 @@ namespace RetroSync
 {
     class BackupPage : Page
     {
+        readonly PathsPanel paths;
+        readonly DarkTextField fMirLocal, fMirRemote;
         readonly CardPanel mirror, sched, emu, history;
+        readonly HelpBadge wakeHelp;
         readonly DarkButton runMirror, openMirror, copyCmd, makeTask, openBackup;
         readonly Toggle schedWake;
         readonly Segmented schedFreq;
@@ -27,6 +30,14 @@ namespace RetroSync
 
         public BackupPage(MainWindow w) : base(w, "backup", "Backup")
         {
+            paths = new PathsPanel();
+            fMirLocal = paths.AddFolderRow("PS5 mirror: PC folder");
+            fMirRemote = paths.AddTextRow("PS5 mirror: PS5 folder", "/data/homebrew/RetroArch");
+            paths.AddNote("Global Backup folder and retention counts are in Settings › Backup.");
+            paths.ExpandedChanged += () => { DoLayout(); Invalidate(); };
+            paths.SaveClicked += SavePaths;
+            Controls.Add(paths);
+
             mirror = new CardPanel { PaintExtra = PaintMirror };
             sched = new CardPanel(Lang.T("Scheduling", "Pianificazione")) { PaintExtra = PaintSched };
             emu = new CardPanel(Lang.T("Per-emulator backup", "Backup per emulatore")) { Hint = Lang.T("Dated copies of individual folders, faster than a full mirror", "Copie datate di singole cartelle, pi\u00F9 veloci del mirror completo"), PaintExtra = PaintEmu };
@@ -49,16 +60,18 @@ namespace RetroSync
             schedTime.Box.TextChanged += (s, e) => sched.Invalidate();
             schedWake = new Toggle("Wake the PS5 first (--wake)", false) { BackColor = Theme.Card };
             schedWake.CheckedChanged += (s, e) => sched.Invalidate();
+            wakeHelp = new HelpBadge("Wake before backup", "Adds --wake to the scheduled command so RetroSync wakes the PS5 from rest mode before starting the backup.") { BackColor = Theme.Card };
             copyCmd = new DarkButton(Lang.T("Copy command", "Copia comando"), BtnKind.Normal, null, true) { BackColor = Theme.Card };
             copyCmd.Click += (s, e) => { try { Clipboard.SetText(Command()); W.Log("Command copied: " + Command()); } catch { } };
             makeTask = new DarkButton(Lang.T("Create Windows task\u2026", "Crea attivit\u00E0 in Windows\u2026"), BtnKind.Normal, Ico.Clock, true) { BackColor = Theme.Card };
             makeTask.Click += (s, e) => CreateTask();
-            foreach (Control c in new Control[] { schedFreq, schedTime, schedWake, copyCmd, makeTask }) sched.Controls.Add(c);
+            foreach (Control c in new Control[] { schedFreq, schedTime, schedWake, wakeHelp, copyCmd, makeTask }) sched.Controls.Add(c);
 
             foreach (var m in FolderBackup.Modules)
             {
                 var mod = m;
-                var b = new DarkButton(m.Available ? Lang.T("Run now", "Esegui ora") : Lang.T("Unavailable", "Non disponibile"), BtnKind.Normal, null, true) { Width = 120, BackColor = Theme.Card, Enabled = m.Available };
+                var b = new DarkButton(m.Available ? Lang.T("Run now", "Esegui ora") : Lang.T("Unavailable", "Non disponibile"), BtnKind.Normal, null, true) { BackColor = Theme.Card, Enabled = m.Available };
+                b.Width = Math.Max(120, b.PreferredWidth);
                 b.Click += (s, e) => RunEmu(mod);
                 emuButtons[m.Id] = b; emu.Controls.Add(b);
             }
@@ -66,12 +79,33 @@ namespace RetroSync
             openBackup.Click += (s, e) => Open(S.BackupRoot);
             history.Controls.Add(openBackup);
             ActivityLog.Changed += () => W.Ui(() => { mirror.Invalidate(); history.Invalidate(); });
+            LoadPaths();
         }
 
         public override string Subtitle { get { return Lang.T("Backups of the PS5 and emulators on the PC \u2014 nothing is ever written to the PS5", "Copie di sicurezza della PS5 e degli emulatori sul PC \u2014 sul PS5 non viene mai scritto nulla"); } }
 
-        public override void Entered() { RefreshEmuInfo(); Invalidate(true); }
-        public override void SettingsChanged() { RefreshEmuInfo(); Invalidate(true); }
+        void LoadPaths()
+        {
+            fMirLocal.Text = S.MirrorLocalRoot ?? "";
+            fMirRemote.Text = S.MirrorRemoteRoot ?? "";
+            bool ok = Demo.On || !string.IsNullOrEmpty(S.MirrorLocalRoot);
+            string pc = string.IsNullOrEmpty(S.MirrorLocalRoot) ? Lang.T("(not set)") : S.MirrorLocalRoot;
+            string ps = string.IsNullOrEmpty(S.MirrorRemoteRoot) ? Lang.T("(not set)") : S.MirrorRemoteRoot;
+            paths.SetSummary("Mirror PC: " + pc + "  ⇄  PS5: " + ps, !ok);
+        }
+
+        void SavePaths()
+        {
+            S.MirrorLocalRoot = fMirLocal.Text.Trim().TrimEnd('\\');
+            S.MirrorRemoteRoot = "/" + fMirRemote.Text.Trim().Replace('\\', '/').Trim('/');
+            if (!Demo.On) { try { SettingsStore.Save(S); W.Log("[Backup] Mirror paths saved."); } catch (Exception ex) { DarkDialog.Info(FindForm(), "Settings", ex.Message, Ico.Warning, Theme.Warn); return; } }
+            LoadPaths();
+            paths.SetExpanded(false);
+            W.SettingsSaved();
+        }
+
+        public override void Entered() { LoadPaths(); RefreshEmuInfo(); Invalidate(true); }
+        public override void SettingsChanged() { LoadPaths(); RefreshEmuInfo(); Invalidate(true); }
         public override void BusyChanged(bool busy)
         {
             runMirror.Enabled = !busy;
@@ -96,23 +130,38 @@ namespace RetroSync
         protected override void DoLayout()
         {
             int w = Width, gap = 14;
-            int lw = (int)(w * 0.6);
-            mirror.SetBounds(0, 0, lw, 248);
-            sched.SetBounds(lw + gap, 0, w - lw - gap, 248);
+            int ph = paths.PreferredHeight;
+            paths.SetBounds(0, 0, w, ph);
+            int topY = ph + 10;
+            int lw = (int)(w * 0.56);
+            mirror.SetBounds(0, topY, lw, 248);
+            sched.SetBounds(lw + gap, topY, w - lw - gap, 248);
+            runMirror.Width = runMirror.PreferredWidth; openMirror.Width = openMirror.PreferredWidth;
             runMirror.Location = new Point(16, mirror.Height - 16 - runMirror.Height);
             openMirror.Location = new Point(runMirror.Right + 10, runMirror.Top);
             mirrorBar.SetBounds(28, 176, mirror.Width - 56, 6);
             schedFreq.Location = new Point(16, 46);
             schedTime.SetBounds(52, 88, 72, 32);
-            schedWake.Location = new Point(140, 92);
+            schedWake.Location = new Point(136, 92);
+            int maxWakeW = Math.Max(100, sched.Width - 136 - 36);
+            if (schedWake.Width > maxWakeW) schedWake.Width = maxWakeW;
+            wakeHelp.Location = new Point(schedWake.Right + 4, 95);
+            copyCmd.Width = copyCmd.PreferredWidth; makeTask.Width = makeTask.PreferredWidth;
             copyCmd.Location = new Point(16, sched.Height - 16 - copyCmd.Height);
             makeTask.Location = new Point(copyCmd.Right + 8, copyCmd.Top);
             int n = FolderBackup.Modules.Length;
-            emu.SetBounds(0, 262, w, 52 + n * 44);
+            emu.SetBounds(0, topY + 262, w, 52 + n * 44);
             int y = 46;
-            foreach (var m in FolderBackup.Modules) { emuButtons[m.Id].Location = new Point(w - 16 - 120, y + 8); y += 44; }
+            foreach (var m in FolderBackup.Modules)
+            {
+                var btn = emuButtons[m.Id];
+                btn.Width = Math.Max(120, btn.PreferredWidth);
+                btn.Location = new Point(w - 16 - btn.Width, y + 8);
+                y += 44;
+            }
             int hy = emu.Bottom + gap;
             history.SetBounds(0, hy, w, Math.Max(90, Height - hy));
+            openBackup.Width = openBackup.PreferredWidth;
             openBackup.Location = new Point(history.Width - 16 - openBackup.Width, 10);
         }
 

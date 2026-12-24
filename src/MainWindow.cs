@@ -63,6 +63,9 @@ namespace RetroSync
         readonly Dictionary<string, Page> pages = new Dictionary<string, Page>();
         readonly Chip chipPc, chipPs5;
         readonly Toggle dryToggle;
+        readonly HelpBadge dryHelp;
+        readonly DarkButton updateBtn;
+        UpdateInfo pendingUpdate;
         readonly Banner wakeBanner;
         readonly DarkButton wakeCancel;
         bool wakeCancelRequested, wakeRunning, polling;
@@ -76,7 +79,7 @@ namespace RetroSync
 
         // ---- notification area (New in 2.2)
         NotifyIcon tray;
-        bool exiting, trayHintShown;
+        bool exiting, trayHintShown, trayAvailable;
         public static bool StartHidden;   // set by --minimized (autostart)
         public static System.Threading.EventWaitHandle ShowSignal;  // second-instance restore (Program.cs)
         AwakeHelper awake;
@@ -108,7 +111,10 @@ namespace RetroSync
             chipPs5 = new Chip("PS5 \u2026", ChipKind.Neutral);
             dryToggle = new Toggle(Lang.T("Dry-run"), false);
             dryToggle.CheckedChanged += (s, e) => SetDryRun(dryToggle.Checked);
-            host.Controls.Add(chipPc); host.Controls.Add(chipPs5); host.Controls.Add(dryToggle);
+            dryHelp = new HelpBadge("Dry-run", "Preview mode: analyzes and shows every planned change, without writing or deleting any file on the PC or PS5.") { BackColor = Theme.Content };
+            updateBtn = new DarkButton("", BtnKind.Primary, Ico.Download, true) { Visible = false, BackColor = Theme.Content };
+            updateBtn.Click += (s, e) => { if (pendingUpdate != null) ShowUpdateDialog(pendingUpdate); };
+            host.Controls.Add(updateBtn); host.Controls.Add(chipPc); host.Controls.Add(chipPs5); host.Controls.Add(dryToggle); host.Controls.Add(dryHelp);
             wakeBanner = new Banner { Visible = false };
             wakeCancel = new DarkButton(Lang.T("Cancel"), BtnKind.Normal, null, true) { Visible = false };
             wakeCancel.Click += (s, e) =>
@@ -155,10 +161,10 @@ namespace RetroSync
                 }) { IsBackground = true, Name = "RetroSync-ShowSignal" };
                 th.Start();
             }
-            Resize += (s, e) => { if (WindowState == FormWindowState.Minimized && Settings.Ui.MinimizeToTray) HideToTray(); };
+            // "-" minimizes normally to the taskbar; "X" hides to the notification area when enabled.
             FormClosing += (s, e) =>
             {
-                if (!exiting && e.CloseReason == CloseReason.UserClosing && Settings.Ui.MinimizeToTray && !Demo.On)
+                if (!exiting && e.CloseReason == CloseReason.UserClosing && Settings.Ui.MinimizeToTray && trayAvailable && !Demo.On)
                 {
                     e.Cancel = true; HideToTray(); return;
                 }
@@ -190,11 +196,16 @@ namespace RetroSync
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Lang.T("Exit", "Esci"), null, (s, e) => ExitApp());
             foreach (ToolStripItem i in menu.Items) i.ForeColor = Theme.Text;
-            tray = new NotifyIcon { Text = "RetroSync " + Program.Version, ContextMenuStrip = menu, Visible = Settings.Ui.MinimizeToTray || StartHidden };
-            try { tray.Icon = Icon ?? SystemIcons.Application; } catch { tray.Icon = SystemIcons.Application; }
-            tray.DoubleClick += (s, e) => ShowFromTray();
-            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowFromTray(); };
-            FormClosed += (s, e) => { if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; } };
+            try
+            {
+                tray = new NotifyIcon { Text = "RetroSync " + Program.Version, ContextMenuStrip = menu, Visible = Theme.IsWindows && (Settings.Ui.MinimizeToTray || StartHidden) };
+                try { tray.Icon = Icon ?? SystemIcons.Application; } catch { tray.Icon = SystemIcons.Application; }
+                tray.DoubleClick += (s, e) => ShowFromTray();
+                tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowFromTray(); };
+                trayAvailable = Theme.IsWindows;
+            }
+            catch { tray = null; trayAvailable = false; }
+            FormClosed += (s, e) => { if (tray != null) { try { tray.Visible = false; tray.Dispose(); } catch { } tray = null; } };
             if (StartHidden)
             {
                 // started by Windows: no window, only the tray icon
@@ -207,7 +218,7 @@ namespace RetroSync
 
         void HideToTray()
         {
-            if (tray == null) return;
+            if (tray == null || !trayAvailable) return;
             tray.Visible = true;
             Hide(); ShowInTaskbar = false;
             if (!trayHintShown)
@@ -274,14 +285,49 @@ namespace RetroSync
                 Log("Update check: new version " + r.Tag + " available (" + r.Url + ").");
                 if (report != null) report(Lang.F("New version available: {0}", r.Tag));
                 if (!manual && Settings.Ui.SkippedVersion == r.Tag) return;
+                pendingUpdate = r;
+                updateBtn.Text = Lang.F("Update {0}", r.Tag);
+                updateBtn.Width = updateBtn.PreferredWidth;
+                updateBtn.Visible = true;
+                host.LayoutChildren();
                 if (!Visible && !manual) { try { if (tray != null) tray.ShowBalloonTip(5000, "RetroSync", Lang.F("New version available: {0}", r.Tag), ToolTipIcon.Info); } catch { } return; }
-                var res = DarkDialog.Ask3(this, Lang.T("Update available"),
-                    Lang.F("RetroSync {0} is available (you have {1}).", r.Tag.TrimStart('v', 'V'), Program.Version) + "\n\n" +
-                    Lang.T("Open the download page? Your settings and history are kept when you update."),
-                    Lang.T("Open download page"), Lang.T("Skip this version"), Lang.T("Later"), Ico.Download, Theme.Accent);
-                if (res == DialogResult.Yes) { try { System.Diagnostics.Process.Start(r.Url); } catch { } }
-                else if (res == DialogResult.No) { Settings.Ui.SkippedVersion = r.Tag; try { SettingsStore.Save(Settings); } catch { } }
+                ShowUpdateDialog(r);
             }, System.Threading.Tasks.TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        public void ShowUpdateDialog(UpdateInfo r)
+        {
+            using (var d = new UpdateDialog(r))
+            {
+                d.ShowDialog(this);
+                if (d.SkipRequested)
+                {
+                    Settings.Ui.SkippedVersion = r.Tag;
+                    try { SettingsStore.Save(Settings); } catch { }
+                    updateBtn.Visible = false;
+                    host.LayoutChildren();
+                }
+                else if (d.ExitForInstall)
+                {
+                    exiting = true;
+                    Close();
+                }
+            }
+        }
+
+        public UpdateInfo PendingUpdate { get { return pendingUpdate; } }
+        public bool CanAutoAnalyze { get { return !Busy && !Demo.On && Status.Power == Ps5Power.FtpOnline; } }
+
+        public bool AnyPlatformConfigured()
+        {
+            if (Demo.On) return true;
+            if (!string.IsNullOrEmpty(Settings.PcRetroArchRoot) && Directory.Exists(Settings.PcRetroArchRoot)) return true;
+            if (Settings.Ps2 != null && !string.IsNullOrEmpty(Settings.Ps2.LocalDir) && Directory.Exists(Settings.Ps2.LocalDir)) return true;
+            if (Settings.Dolphin != null && !string.IsNullOrEmpty(Settings.Dolphin.PcUserDir) && Directory.Exists(Settings.Dolphin.PcUserDir)) return true;
+            if (Settings.Eden != null && !string.IsNullOrEmpty(Settings.Eden.PcSaveRoot) && Directory.Exists(Settings.Eden.PcSaveRoot)) return true;
+            if (Settings.Xbox360 != null && !string.IsNullOrEmpty(Settings.Xbox360.PcContentRoot) && Directory.Exists(Settings.Xbox360.PcContentRoot)) return true;
+            if (Settings.Recomp != null && Settings.Recomp.Entries != null && Settings.Recomp.Entries.Count > 0) return true;
+            return false;
         }
 
         void ExitApp()
@@ -449,11 +495,18 @@ namespace RetroSync
             {
                 if (w.chipPc == null || w.chipPs5 == null || w.dryToggle == null || w.wakeBanner == null || w.wakeCancel == null) return;
                 int right = Width - 28;
+                w.dryHelp.Location = new Point(right - w.dryHelp.Width, 34);
+                right = w.dryHelp.Left - 6;
                 w.dryToggle.Location = new Point(right - w.dryToggle.Width, 31);
                 right = w.dryToggle.Left - 14;
                 w.chipPs5.Location = new Point(right - w.chipPs5.Width, 30);
                 right = w.chipPs5.Left - 10;
                 w.chipPc.Location = new Point(right - w.chipPc.Width, 30);
+                if (w.updateBtn.Visible)
+                {
+                    right = w.chipPc.Left - 10;
+                    w.updateBtn.Location = new Point(right - w.updateBtn.Width, 29);
+                }
                 int bottom = Height - 18;
                 if (w.wakeBanner.Visible)
                 {
@@ -475,7 +528,7 @@ namespace RetroSync
                 Theme.DrawRound(g, Theme.Line, r, 10);
                 var p = w.CurrentPage;
                 if (p == null) return;
-                int textRight = w.chipPc.Left - 16;
+                int textRight = (w.updateBtn.Visible ? w.updateBtn.Left : w.chipPc.Left) - 16;
                 Theme.Text1(g, Lang.T(p.Title), Theme.S24, Theme.Text, new Rectangle(28, 16, textRight - 28, 36));
                 string sub = Lang.T(p.Subtitle);
                 if (!string.IsNullOrEmpty(sub))
@@ -555,8 +608,8 @@ namespace RetroSync
 
         public void UpdateChips()
         {
-            bool raOk = Demo.On || Directory.Exists(Settings.PcRetroArchRoot);
-            chipPc.Set(raOk ? "PC ready" : "PC: RetroArch not found", raOk ? ChipKind.Ok : ChipKind.Bad);
+            bool pcOk = AnyPlatformConfigured();
+            chipPc.Set(pcOk ? "PC ready" : "PC: configure paths", pcOk ? ChipKind.Ok : ChipKind.Warn);
             switch (Status.Power)
             {
                 case Ps5Power.FtpOnline: chipPs5.Set("PS5 online", ChipKind.Ok); break;

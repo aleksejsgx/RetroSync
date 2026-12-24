@@ -250,6 +250,84 @@ namespace RetroSync
             parent.Controls.Add(t);
             return t;
         }
+
+        // Wraps controls left-to-right within maxWidth, returning the bottom Y coordinate.
+        public static int LayoutWrap(int x, int y, int maxWidth, int hGap, int vGap, params Control[] controls)
+        {
+            int cx = x, cy = y, rowH = 0;
+            foreach (var c in controls)
+            {
+                if (c == null || !c.Visible) continue;
+                var b = c as DarkButton;
+                if (b != null && b.SubText == null) b.Width = Math.Max(b.PreferredWidth, 0);
+                if (cx > x && cx + c.Width > x + maxWidth)
+                {
+                    cx = x; cy += rowH + vGap; rowH = 0;
+                }
+                c.Location = new Point(cx, cy);
+                cx += c.Width + hGap;
+                if (c.Height > rowH) rowH = c.Height;
+            }
+            return rowH > 0 ? cy + rowH : y;
+        }
+
+        // Places left controls with wrapping and right controls right-aligned on the last row if they fit, else on a new row.
+        public static int LayoutToolbar(int x, int y, int maxWidth, int hGap, int vGap, Control[] left, Control[] right)
+        {
+            int cx = x, cy = y, rowH = 0;
+            if (left != null)
+            {
+                foreach (var c in left)
+                {
+                    if (c == null || !c.Visible) continue;
+                    var b = c as DarkButton;
+                    if (b != null && b.SubText == null) b.Width = Math.Max(b.PreferredWidth, 0);
+                    if (cx > x && cx + c.Width > x + maxWidth)
+                    {
+                        cx = x; cy += rowH + vGap; rowH = 0;
+                    }
+                    c.Location = new Point(cx, cy);
+                    cx += c.Width + hGap;
+                    if (c.Height > rowH) rowH = c.Height;
+                }
+            }
+            if (right != null && right.Length > 0)
+            {
+                int rw = 0, rh = 0, vis = 0;
+                foreach (var c in right)
+                {
+                    if (c == null || !c.Visible) continue;
+                    var b = c as DarkButton;
+                    if (b != null && b.SubText == null) b.Width = Math.Max(b.PreferredWidth, 0);
+                    rw += (vis > 0 ? hGap : 0) + c.Width;
+                    if (c.Height > rh) rh = c.Height;
+                    vis++;
+                }
+                if (vis > 0)
+                {
+                    bool fitsSameRow = (cx == x) || (cx + hGap + rw <= x + maxWidth);
+                    if (!fitsSameRow)
+                    {
+                        cy += rowH + vGap; rowH = 0;
+                    }
+                    int rx = x + maxWidth - rw;
+                    if (rx < x)
+                    {
+                        // Even right group alone needs wrapping
+                        return LayoutWrap(x, cy, maxWidth, hGap, vGap, right);
+                    }
+                    foreach (var c in right)
+                    {
+                        if (c == null || !c.Visible) continue;
+                        int yOff = rowH > c.Height ? (rowH - c.Height) / 2 : 0;
+                        c.Location = new Point(rx, cy + yOff);
+                        rx += c.Width + hGap;
+                        if (c.Height > rowH) rowH = c.Height;
+                    }
+                }
+            }
+            return rowH > 0 ? cy + rowH : y;
+        }
     }
 
     // TextBox inside a rounded dark frame.
@@ -797,6 +875,265 @@ namespace RetroSync
                 Theme.FillRound(g, Theme.Alpha(Color.White, 22), pr, 2);
                 if (progress > 0) Theme.FillRound(g, Theme.Accent, new RectangleF(pr.X, pr.Y, Math.Max(4, barW * progress / 100f), 4), 2);
             }
+        }
+    }
+
+    // Small circular "?" badge: hover shows a tooltip, click opens an explanation dialog.
+    class HelpBadge : Control
+    {
+        static readonly ToolTip Tip = new ToolTip { AutoPopDelay = 15000, InitialDelay = 250, ReshowDelay = 100, ShowAlways = true };
+        readonly string title, body;
+        bool hover;
+
+        public HelpBadge(string title, string body)
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            this.title = Lang.T(title);
+            this.body = Lang.T(body);
+            Size = new Size(18, 18);
+            Cursor = Cursors.Hand;
+            BackColor = Theme.Card;
+            try { Tip.SetToolTip(this, this.body); } catch { }
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnClick(EventArgs e)
+        {
+            base.OnClick(e);
+            DarkDialog.Info(FindForm(), title, body, Ico.Info, Theme.Accent);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; Theme.Hq(g);
+            g.Clear(BackColor);
+            var r = new RectangleF(1, 1, Width - 3, Height - 3);
+            Color c = hover ? Theme.Accent : Theme.Muted;
+            using (var b = new SolidBrush(hover ? Theme.Alpha(Theme.Accent, 28) : Theme.Alpha(Color.White, 10))) g.FillEllipse(b, r);
+            using (var p = new Pen(hover ? Theme.Accent : Theme.Alpha(Theme.Muted, 160), 1.1f)) g.DrawEllipse(p, r);
+            TextRenderer.DrawText(g, "?", Theme.S11, new Rectangle(0, 0, Width, Height), c,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+        }
+    }
+
+    // Collapsible "Paths" drawer embedded at the top of each platform page (RetroSync 3.0).
+    class PathsPanel : Panel
+    {
+        class RowSpec
+        {
+            public Label Lbl;
+            public Control Ctrl;
+            public HelpBadge Help;
+            public int FixedW;
+            public bool IsToggle;
+            public bool IsNote;
+        }
+
+        readonly List<RowSpec> rows = new List<RowSpec>();
+        readonly DarkButton toggleBtn, saveBtn, closeBtn;
+        readonly Panel body;
+        bool expanded;
+        string summary = "";
+        bool summaryWarn;
+
+        public event Action ExpandedChanged;
+        public event Action SaveClicked;
+
+        public PathsPanel()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            BackColor = Theme.Content;
+
+            toggleBtn = new DarkButton(Lang.T("Show") + " ▾", BtnKind.Ghost, null, true) { BackColor = Theme.Card };
+            toggleBtn.Click += (s, e) => SetExpanded(!expanded);
+            Controls.Add(toggleBtn);
+
+            body = new Panel { BackColor = Theme.Card, Visible = false };
+            saveBtn = new DarkButton(Lang.T("Save"), BtnKind.Primary, Ico.Check, true) { BackColor = Theme.Card };
+            saveBtn.Click += (s, e) => { if (SaveClicked != null) SaveClicked(); };
+            closeBtn = new DarkButton(Lang.T("Close") + " ▴", BtnKind.Normal, null, true) { BackColor = Theme.Card };
+            closeBtn.Click += (s, e) => SetExpanded(false);
+            body.Controls.Add(saveBtn); body.Controls.Add(closeBtn);
+            Controls.Add(body);
+        }
+
+        public bool Expanded { get { return expanded; } }
+
+        public void SetExpanded(bool v)
+        {
+            if (expanded == v) return;
+            expanded = v;
+            body.Visible = expanded;
+            toggleBtn.Text = expanded ? Lang.T("Close") + " ▴" : Lang.T("Show") + " ▾";
+            toggleBtn.Width = toggleBtn.PreferredWidth;
+            LayoutAll();
+            Invalidate();
+            if (ExpandedChanged != null) ExpandedChanged();
+        }
+
+        public void SetSummary(string text, bool warn = false)
+        {
+            summary = text ?? "";
+            summaryWarn = warn;
+            Invalidate();
+        }
+
+        public int PreferredHeight
+        {
+            get
+            {
+                if (!expanded) return 38;
+                return 44 + ComputeBodyHeight() + 8;
+            }
+        }
+
+        int ComputeBodyHeight()
+        {
+            int y = 6;
+            foreach (var r in rows)
+            {
+                if (r.IsNote) y += 34;
+                else if (r.IsToggle) y += 32;
+                else y += 38;
+            }
+            return y + 40;
+        }
+
+        int ComputeLabelWidth()
+        {
+            int max = 140;
+            foreach (var r in rows)
+            {
+                if (r.Lbl == null || r.IsNote) continue;
+                int w = Theme.Measure(r.Lbl.Text, Theme.F13).Width + 16;
+                if (w > max) max = w;
+            }
+            return Math.Min(290, max);
+        }
+
+        public DarkTextField AddFolderRow(string label, string placeholder = null, string helpTitle = null, string helpBody = null)
+        {
+            var f = AddTextRow(label, placeholder, 0, helpTitle, helpBody);
+            f.AddBrowse(() => { using (var d = new FolderBrowserDialog { SelectedPath = f.Text }) if (d.ShowDialog(FindForm()) == DialogResult.OK) f.Text = d.SelectedPath; });
+            return f;
+        }
+
+        public DarkTextField AddFileRow(string label, string filter, string placeholder = null, string helpTitle = null, string helpBody = null)
+        {
+            var f = AddTextRow(label, placeholder, 0, helpTitle, helpBody);
+            f.AddBrowse(() => { using (var d = new OpenFileDialog { Filter = filter, FileName = f.Text }) if (d.ShowDialog(FindForm()) == DialogResult.OK) f.Text = d.FileName; });
+            return f;
+        }
+
+        public DarkTextField AddTextRow(string label, string placeholder = null, int fixedW = 0, string helpTitle = null, string helpBody = null)
+        {
+            var lbl = new Label { Text = Lang.T(label), Font = Theme.F13, ForeColor = Theme.TextSoft, BackColor = Theme.Card, UseMnemonic = false, AutoEllipsis = true };
+            var f = new DarkTextField("", placeholder) { BackColor = Theme.Card };
+            HelpBadge hb = !string.IsNullOrEmpty(helpBody) ? new HelpBadge(helpTitle ?? label, helpBody) { BackColor = Theme.Card } : null;
+            body.Controls.Add(lbl); body.Controls.Add(f);
+            if (hb != null) body.Controls.Add(hb);
+            rows.Add(new RowSpec { Lbl = lbl, Ctrl = f, Help = hb, FixedW = fixedW });
+            return f;
+        }
+
+        public Toggle AddToggleRow(string label, bool initial, string helpTitle = null, string helpBody = null)
+        {
+            var t = new Toggle(label, initial) { BackColor = Theme.Card };
+            HelpBadge hb = !string.IsNullOrEmpty(helpBody) ? new HelpBadge(helpTitle ?? label, helpBody) { BackColor = Theme.Card } : null;
+            body.Controls.Add(t);
+            if (hb != null) body.Controls.Add(hb);
+            rows.Add(new RowSpec { Ctrl = t, Help = hb, IsToggle = true });
+            return t;
+        }
+
+        public Label AddNote(string text)
+        {
+            var lbl = new Label { Text = Lang.T(text), Font = Theme.F12, ForeColor = Theme.Muted, BackColor = Theme.Card, UseMnemonic = false };
+            body.Controls.Add(lbl);
+            rows.Add(new RowSpec { Lbl = lbl, IsNote = true });
+            return lbl;
+        }
+
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            LayoutAll();
+        }
+
+        public void LayoutAll()
+        {
+            if (Width <= 0) return;
+            toggleBtn.Width = toggleBtn.PreferredWidth;
+            toggleBtn.Location = new Point(Width - 10 - toggleBtn.Width, 5);
+            if (!expanded) return;
+            int bh = ComputeBodyHeight();
+            body.SetBounds(1, 40, Width - 2, bh);
+            int lw = ComputeLabelWidth();
+            int fx = 16 + lw;
+            int rightPad = 16;
+            int y = 6;
+            foreach (var r in rows)
+            {
+                if (r.IsNote)
+                {
+                    r.Lbl.SetBounds(fx, y, Math.Max(120, body.Width - fx - rightPad), 30);
+                    y += 34;
+                }
+                else if (r.IsToggle)
+                {
+                    r.Ctrl.Location = new Point(fx, y + 3);
+                    int maxTw = Math.Max(100, body.Width - fx - rightPad - (r.Help != null ? 24 : 0));
+                    if (r.Ctrl.Width > maxTw) r.Ctrl.Width = maxTw;
+                    if (r.Help != null) r.Help.Location = new Point(r.Ctrl.Right + 6, y + 6);
+                    y += 32;
+                }
+                else
+                {
+                    r.Lbl.SetBounds(16, y + 7, lw - 8, 20);
+                    int helpReserve = r.Help != null ? 26 : 0;
+                    int avail = Math.Max(100, body.Width - fx - rightPad - helpReserve);
+                    int fw = r.FixedW > 0 ? Math.Min(r.FixedW, avail) : avail;
+                    r.Ctrl.SetBounds(fx, y, fw, 30);
+                    if (r.Help != null) r.Help.Location = new Point(r.Ctrl.Right + 8, y + 6);
+                    y += 38;
+                }
+            }
+            saveBtn.Width = Math.Max(90, saveBtn.PreferredWidth);
+            closeBtn.Width = closeBtn.PreferredWidth;
+            saveBtn.Location = new Point(fx, y + 4);
+            closeBtn.Location = new Point(saveBtn.Right + 8, y + 4);
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            if (e.Y <= 38) SetExpanded(!expanded);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            Cursor = e.Y <= 38 ? Cursors.Hand : Cursors.Default;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; Theme.Hq(g);
+            g.Clear(BackColor);
+            var r = new RectangleF(0, 0, Width, Height);
+            Theme.FillRound(g, Theme.Card, r, 6);
+            Theme.DrawRound(g, summaryWarn && !expanded ? Theme.Alpha(Theme.Warn, 140) : Theme.Line, r, 6);
+            Icons.Draw(g, Ico.Folder, new RectangleF(12, 11, 16, 16), summaryWarn ? Theme.Warn : Theme.Accent, 1.6f);
+            string title = Lang.T("Paths");
+            int tw = Theme.Measure(title, Theme.S13).Width;
+            Theme.Text1(g, title, Theme.S13, Theme.Text, new Rectangle(34, 0, tw + 6, 38));
+            int sx = 34 + tw + 12;
+            int sw = Math.Max(40, toggleBtn.Left - sx - 10);
+            Theme.Text1(g, summary, Theme.Mono11, summaryWarn ? Theme.Warn : Theme.Muted, new Rectangle(sx, 0, sw, 38),
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.PathEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+            if (expanded)
+                using (var p = new Pen(Theme.Line)) g.DrawLine(p, 12, 39, Width - 12, 39);
         }
     }
 }

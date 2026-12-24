@@ -7,11 +7,15 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-// Settings: same fields and validation as the v1 settings dialog, plus backup, remote power-on and UI options.
+// Global Settings (RetroSync 3.0): PS5 connection, global backup root & retention, remote power-on,
+// updates, startup/tray, and language. Platform-specific paths live inside each platform section.
 namespace RetroSync
 {
     class SettingsPage : Page
     {
+        const int LabelW = 256;
+        const int FieldX = 280;
+
         readonly Panel body;
         readonly List<CardPanel> cards = new List<CardPanel>();
         readonly Panel footer;
@@ -19,20 +23,13 @@ namespace RetroSync
         readonly Label dirtyLbl;
         CardPanel wakeCard;
 
-        DarkTextField host, port, user, pass, timeout, pcRoot, psRoot, psApp, ps2Local, ps2Card, ps2Remote, mymc, backup, keep, emuKeep, mirLocal, mirRemote;
-        Toggle ps2InSave;
-        DarkTextField dolPc, dolPs5;
-        Toggle dolGc, dolWii, dolInSave, autoStart, toTray;
+        DarkTextField host, port, user, pass, timeout, backup, keep, emuKeep;
+        Toggle autoStart, toTray, checkUpd;
         DarkTextField cred, waitS, settleS, pollS;
-        Segmented after;
+        Segmented after, langSeg;
         Toggle useDdp, signInAfterWake, keepAwake, restNotice;
-        Label wakeResult, connResult, agentStatus;
-        Segmented langSeg;
-        DarkTextField ps2PcEmu, ps2PsEmu, edenPc, edenPs5, edenPcProf, edenPsProf, xPc, xPs5, xPcProf, xPsProf;
-        Toggle xRewrite, checkUpd;
-        Label updResult;
-        DarkButton updBtn;
-        DarkButton pairBtn, restBtn, probeBtn, testWakeBtn, connBtn;
+        Label wakeResult, connResult, agentStatus, updResult;
+        DarkButton pairBtn, restBtn, probeBtn, testWakeBtn, connBtn, updBtn;
 
         public SettingsPage(MainWindow w) : base(w, "settings", "Settings")
         {
@@ -45,13 +42,14 @@ namespace RetroSync
             save.Click += (s, e) => Save();
             revert = new DarkButton(Lang.T("Discard changes", "Annulla modifiche")) { };
             revert.Click += (s, e) => Load();
-            dirtyLbl = Ui.Label(footer, "Advanced options (key filters, exclusions, mappings) are in RetroSync.settings.json.", Theme.F12, Theme.Muted, 0, 10);
+            dirtyLbl = Ui.Label(footer, "Platform folders are configured directly inside each section (Paths panel).", Theme.F12, Theme.Muted, 0, 10);
             footer.Controls.Add(save); footer.Controls.Add(revert);
             Build();
             Load();
         }
 
         public override string Subtitle { get { return Demo.On ? @"C:\Users\User\Documents\RetroSync\RetroSync.settings.json" : SettingsStore.SettingsPath; } }
+        public override void SettingsChanged() { Load(); }
 
         // ------------------------------------------------------------------ building
         CardPanel Card(string title, string hint = null)
@@ -61,15 +59,39 @@ namespace RetroSync
             return c;
         }
 
-        DarkTextField Row(CardPanel c, ref int y, string label, string placeholder = null, bool pwd = false, int width = 0)
+        DarkTextField Row(CardPanel c, ref int y, string label, string placeholder = null, bool pwd = false, int width = 0, string helpTitle = null, string helpBody = null)
         {
-            Ui.Label(c, label, Theme.F13, Theme.TextSoft, 18, y + 7, 220, 20);
+            Ui.Label(c, label, Theme.F13, Theme.TextSoft, 18, y + 7, LabelW, 20);
             var f = new DarkTextField("", placeholder, pwd) { BackColor = Theme.Card };
-            f.SetBounds(240, y, width > 0 ? width : c.Width - 240 - 18, 32);
+            int rightReserve = !string.IsNullOrEmpty(helpBody) ? 44 : 18;
+            int fw = width > 0 ? width : c.Width - FieldX - rightReserve;
+            f.SetBounds(FieldX, y, fw, 32);
             if (width == 0) f.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             c.Controls.Add(f);
+            if (!string.IsNullOrEmpty(helpBody))
+            {
+                var hb = new HelpBadge(helpTitle ?? label, helpBody) { BackColor = Theme.Card };
+                hb.Location = new Point(f.Right + 8, y + 7);
+                if (width == 0) hb.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                c.Controls.Add(hb);
+            }
             y += 40;
             return f;
+        }
+
+        Toggle ToggleRow(CardPanel c, ref int y, string label, bool initial, string helpTitle = null, string helpBody = null)
+        {
+            var t = Ui.Add(c, new Toggle(label, initial), FieldX, y + 2);
+            int maxW = c.Width - FieldX - (!string.IsNullOrEmpty(helpBody) ? 46 : 20);
+            if (t.Width > maxW) t.Width = maxW;
+            if (!string.IsNullOrEmpty(helpBody))
+            {
+                var hb = new HelpBadge(helpTitle ?? label, helpBody) { BackColor = Theme.Card };
+                hb.Location = new Point(t.Right + 6, y + 5);
+                c.Controls.Add(hb);
+            }
+            y += 34;
+            return t;
         }
 
         void Folder(DarkTextField f)
@@ -82,157 +104,107 @@ namespace RetroSync
             int y;
             var c = Card("Connection PS5", "payload FTP server (e.g. ftpsrv / etaHEN)");
             y = 50;
-            host = Row(c, ref y, "PS5 IP address", "192.168.1.50", false, 220);
+            host = Row(c, ref y, "PS5 IP address", "192.168.1.50", false, 220, "PS5 IP address", "Local network IP of your PS5 (e.g. 192.168.1.50). Use a static IP or DHCP reservation so it never changes.");
             port = Row(c, ref y, "FTP port", "2121", false, 100);
             user = Row(c, ref y, "FTP user", "anonymous", false, 220);
             pass = Row(c, ref y, "FTP password", "", true, 220);
-            timeout = Row(c, ref y, "FTP timeout (s)", "20", false, 100);
-            connBtn = Ui.Add(c, new DarkButton(Lang.T("Test connection", "Prova connessione"), BtnKind.Normal, Ico.Link, true), 240, y);
+            timeout = Row(c, ref y, "FTP timeout (s)", "20", false, 100, "FTP timeout (s)", "Seconds to wait for the PS5 FTP server before reporting a connection timeout. Increase if you use slow Wi-Fi.");
+            connBtn = Ui.Add(c, new DarkButton(Lang.T("Test connection", "Prova connessione"), BtnKind.Normal, Ico.Link, true), FieldX, y);
             connBtn.Click += (s, e) => TestConnection();
-            connResult = Ui.Label(c, "", Theme.F125, Theme.Muted, 250 + connBtn.Width, y + 5, 560, 20);
+            connResult = Ui.Label(c, "", Theme.F125, Theme.Muted, FieldX + connBtn.Width + 10, y + 5, 480, 20);
             connResult.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             c.Height = y + 44;
 
-            c = Card("RetroArch");
+            c = Card("Backup", "global backup root and retention");
             y = 50;
-            pcRoot = Row(c, ref y, "RetroArch folder on PC"); Folder(pcRoot);
-            psRoot = Row(c, ref y, "RetroArch folder on PS5 (FTP)", "/data/homebrew/RetroArch");
-            psApp = Row(c, ref y, "PS5 app root (playlists)", "/app0");
-            c.Height = y + 8;
+            backup = Row(c, ref y, "Backup folder", null, false, 0, "Backup folder", "Global folder where RetroSync stores dated safety copies before overwriting saves, plus Recomp and per-emulator backups.");
+            Folder(backup);
+            keep = Row(c, ref y, "Backups to keep", "20", false, 100, "Backups to keep", "Maximum number of dated safety backup folders to keep per sync module before pruning the oldest ones.");
+            emuKeep = Row(c, ref y, "Versions per emulator", "10", false, 100, "Versions per emulator", "Maximum number of dated folder snapshots to keep for each per-emulator backup.");
+            Ui.Label(c, "Mirror folders and emulator paths are configured inside each section's Paths panel.", Theme.F12, Theme.Muted, FieldX, y, 560, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            c.Height = y + 32;
 
-            c = Card("PS2 \u00B7 memory card");
-            y = 50;
-            ps2Local = Row(c, ref y, "Memory card folder on PC"); Folder(ps2Local);
-            ps2Card = Row(c, ref y, "Card name");
-            ps2Remote = Row(c, ref y, "Memory card folder on PS5", "/data/PCSX2");
-            mymc = Row(c, ref y, "Path to mymc.exe");
-            mymc.AddBrowse(() => { using (var d = new OpenFileDialog { Filter = Lang.T("Programs") + "|*.exe", FileName = mymc.Text }) if (d.ShowDialog(FindForm()) == DialogResult.OK) mymc.Text = d.FileName; });
-            ps2InSave = Ui.Add(c, new Toggle("Include the PS2 card in \u201CSync saves\u201D", true), 240, y + 2); y += 40;
-            ps2PcEmu = Row(c, ref y, "PCSX2 data folder on PC", @"e.g. Documents\PCSX2 (backup only)"); Folder(ps2PcEmu);
-            ps2PsEmu = Row(c, ref y, "PS5SX2 data folder on PS5", "e.g. /data/PCSX2 (backup only)");
-            Ui.Label(c, "The emulator folders are used by Backup \u203A PS2 emulator settings and saves (settings, memory cards, per-game settings, cheats).", Theme.F12, Theme.Muted, 240, y, 620, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            c.Height = y + 34;
-
-            c = Card("GameCube / Wii \u00B7 Dolphin \u21C4 Porpoise", "tested with Dolphin (PC) and Porpoise (PS5)");
-            y = 50;
-            dolPc = Row(c, ref y, "Dolphin User folder on PC", @"e.g. D:\Dolphin\User (portable) or %APPDATA%\Dolphin Emulator"); Folder(dolPc);
-            dolPs5 = Row(c, ref y, "Porpoise User folder on PS5", "/data/porpoise/saves/User");
-            dolGc = Ui.Add(c, new Toggle("Sync GameCube saves (GCI folder: GC/<region>/Card A)", true), 240, y + 2); y += 34;
-            dolWii = Ui.Add(c, new Toggle("Sync Wii save data (Wii/title/.../data)", false), 240, y + 2); y += 34;
-            dolInSave = Ui.Add(c, new Toggle("Include Dolphin in the command-line preview (--dry-run)", false), 240, y + 2); y += 34;
-            Ui.Label(c, "Savestates are never synced: different Dolphin builds cannot load each other's states.", Theme.F12, Theme.Muted, 240, y, 620, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            c.Height = y + 34;
-
-            c = Card("Switch \u00B7 Eden \u21C4 ProsperoEden", "beta \u00B7 tested with Eden (PC) and ProsperoEden (PS5)");
-            y = 50;
-            edenPc = Row(c, ref y, "Eden save folder on PC", @"e.g. <Eden folder>\user\nand\user\save\0000000000000000"); Folder(edenPc);
-            edenPs5 = Row(c, ref y, "ProsperoEden save folder on PS5", "/data/prosperoeden/user/nand/user/save/0000000000000000");
-            edenPcProf = Row(c, ref y, "PC profile (user id)", "empty = the only profile found", false, 380);
-            edenPsProf = Row(c, ref y, "PS5 profile (user id)", "empty = the only profile found", false, 380);
-            Ui.Label(c, "The save folder must end with nand\\user\\save\\0000000000000000 and contain the 32-character profile folders. If more than one profile is present, enter its folder name above. Device saves are not synced.", Theme.F12, Theme.Muted, 240, y, 620, 32).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            c.Height = y + 44;
-
-            c = Card("Xbox 360 \u00B7 Xenia \u21C4 PS5X360", "beta \u00B7 tested with Xenia Canary (PC) and PS5X360 (PS5)");
-            y = 50;
-            xPc = Row(c, ref y, "Xenia content folder on PC", @"e.g. <Xenia>\content (see 'Content root' in xenia.log)"); Folder(xPc);
-            xPs5 = Row(c, ref y, "PS5X360 saves folder on PS5", "/data/homebrew/PPSA50011/saves");
-            xPcProf = Row(c, ref y, "PC profile (XUID)", "empty = the only profile found", false, 380);
-            xPsProf = Row(c, ref y, "PS5 profile (XUID)", "empty = the only profile found", false, 380);
-            xRewrite = Ui.Add(c, new Toggle("Write the destination profile into copied headers", true), 240, y + 2); y += 34;
-            Ui.Label(c, "Each save slot is copied together with its header. Profile data (.gpd, achievements) is only backed up.", Theme.F12, Theme.Muted, 240, y, 620, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            c.Height = y + 34;
-
-            c = Card("Backup");
-            y = 50;
-            backup = Row(c, ref y, "Backup folder"); Folder(backup);
-            keep = Row(c, ref y, "Backups to keep", "20", false, 100);
-            mirLocal = Row(c, ref y, "PS5 mirror: PC folder"); Folder(mirLocal);
-            mirRemote = Row(c, ref y, "PS5 mirror: PS5 folder", "/data/homebrew/RetroArch");
-            emuKeep = Row(c, ref y, "Versions per emulator", "10", false, 100);
-            c.Height = y + 8;
-
-            wakeCard = c = Card("Remote power-on", "PS5 Remote Play \u00B7 UDP 9302 / 9295");
+            wakeCard = c = Card("Remote power-on", "PS5 Remote Play · UDP 9302 / 9295");
             y = 50;
             c.PaintExtra = PaintWakeStatus;
-            y += 56;   // status box
+            y += 56;
             Ui.Label(c, Lang.T("1. Pair once (recommended)", "1. Associa una volta (consigliato)"), Theme.S13, Theme.Text, 18, y, 400, 22); y += 28;
-            pairBtn = Ui.Add(c, new DarkButton(Lang.T("Pair PS5"), BtnKind.Primary, Ico.Link, true), 240, y);
+            pairBtn = Ui.Add(c, new DarkButton(Lang.T("Pair PS5"), BtnKind.Primary, Ico.Link, true), FieldX, y);
             pairBtn.Click += (s, e) => Pair();
             Ui.Label(c, "The PS5 must be on, with your user signed in, Remote Play enabled and the ELF loader listening on port 9021 (jailbreak started). " +
                 "RetroSync sends a small payload that reads the Account ID and PIN, then pairs by itself — nothing to type.",
-                Theme.F12, Theme.Muted, 240, y + 40, 620, 36).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            y += 82;
+                Theme.F12, Theme.Muted, FieldX, y + 38, 580, 40).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            y += 84;
             Ui.Label(c, Lang.T("2. Or enter a wake credential", "2. Oppure inserisci un codice di accensione"), Theme.S13, Theme.Text, 18, y, 400, 22); y += 28;
-            cred = Row(c, ref y, "Credential (user-credential)", "decimal, or PS5-RegistKey (hex)", false, 380);
-            Ui.Label(c, "For example the one shown by other Remote Play tools (chiaki-ng, PS5-RegistKey).", Theme.F12, Theme.Muted, 240, y - 4, 620, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            y += 26;
+            cred = Row(c, ref y, "Credential (user-credential)", "decimal, or PS5-RegistKey (hex)", false, 360, "Credential (user-credential)", "Optional manual Remote Play credential (decimal user-credential or hex PS5-RegistKey from chiaki-ng or similar tools) if you prefer not to use Pair PS5.");
+            y += 6;
             Ui.Label(c, Lang.T("3. Behaviour", "3. Comportamento"), Theme.S13, Theme.Text, 18, y, 400, 22); y += 28;
-            Ui.Label(c, Lang.T("After wake", "Dopo l'accensione"), Theme.F13, Theme.TextSoft, 18, y + 7, 220, 20);
+            Ui.Label(c, Lang.T("After wake", "Dopo l'accensione"), Theme.F13, Theme.TextSoft, 18, y + 7, LabelW, 20);
             after = new Segmented();
             after.Add("Sync saves", Ico.Save); after.Add("Sync RetroArch", Ico.Gamepad); after.Add("Sync all", Ico.Sync); after.Add("Wake only", Ico.Power);
             after.ItemClicked += i => after.SelectedIndex = i;
-            Ui.Add(c, after, 240, y);
+            Ui.Add(c, after, FieldX, y);
+            var afterHelp = new HelpBadge("After wake", "Chooses which action runs automatically when you click 'Wake and sync' once the PS5 FTP server comes online.") { BackColor = Theme.Card };
+            afterHelp.Location = new Point(after.Right + 8, y + 9);
+            c.Controls.Add(afterHelp);
             y += 44;
-            waitS = Row(c, ref y, "Max FTP wait (s)", "180", false, 100);
-            settleS = Row(c, ref y, "Wait after FTP (s)", "8", false, 100);
-            useDdp = Ui.Add(c, new Toggle("Read PS5 status over the network (rest / awake / firmware)", true), 240, y + 2); y += 36;
-            signInAfterWake = Ui.Add(c, new Toggle(Lang.T("After wake: sign in (Remote Play session, no video) — experimental",
-                "Dopo l'accensione: accedi (sessione Remote Play, senza video) — sperimentale"), true), 240, y + 2); y += 34;
-            keepAwake = Ui.Add(c, new Toggle(Lang.T("During sync/backup: keep the PS5 awake (console agent or helper)",
-                "Durante sync/backup: tieni il PS5 sveglio (agent sulla console o helper)"), true), 240, y + 2); y += 34;
-            restNotice = Ui.Add(c, new Toggle(Lang.T("Show rest mode notice", "Mostra l'avviso della modalit\u00E0 riposo"), true), 240, y + 2); y += 34;
+            waitS = Row(c, ref y, "Max FTP wait (s)", "180", false, 100, "Max FTP wait (s)", "How many seconds to wait for the PS5 FTP server to start after waking the console from rest mode.");
+            settleS = Row(c, ref y, "Wait after FTP (s)", "8", false, 100, "Wait after FTP (s)", "Extra pause in seconds after FTP answers, giving payloads and USB drives time to finish mounting.");
+            useDdp = ToggleRow(c, ref y, "Read PS5 status over the network (rest / awake / firmware)", true, "Network status", "Queries the PS5 via UDP 9302 (Remote Play discovery) to distinguish rest mode, awake, and firmware version.");
+            signInAfterWake = ToggleRow(c, ref y, Lang.T("After wake: sign in (Remote Play session, no video) — experimental",
+                "Dopo l'accensione: accedi (sessione Remote Play, senza video) — sperimentale"), true, "Sign in after wake", "Opens a headless Remote Play session right after network wake so the PS5 signs in and does not return to rest mode after 5 minutes.");
+            keepAwake = ToggleRow(c, ref y, Lang.T("During sync/backup: keep the PS5 awake (console agent or helper)",
+                "Durante sync/backup: tieni il PS5 sveglio (agent sulla console o helper)"), true, "Keep PS5 awake", "Resets the PS5 idle timer during long sync or backup operations using retrosync-agent or the awake helper.");
+            restNotice = ToggleRow(c, ref y, Lang.T("Show rest mode notice", "Mostra l'avviso della modalità riposo"), true, "Rest mode notice", "Shows a confirmation notice before sending the PS5 into rest mode.");
             restNotice.CheckedChanged += (s, e) =>
             {
                 S.Wake.ShowRestNotice = restNotice.Checked;
                 if (!Demo.On) { try { SettingsStore.Save(S); } catch (Exception ex) { W.Log("ERROR saving settings: " + ex.Message); } }
             };
-            agentStatus = Ui.Label(c, Lang.T("Console agent: not checked yet", "Agent sulla console: non ancora verificato"), Theme.F12, Theme.Muted, 240, y, 620, 20);
+            agentStatus = Ui.Label(c, Lang.T("Console agent: not checked yet", "Agent sulla console: non ancora verificato"), Theme.F12, Theme.Muted, FieldX, y, 580, 20);
             agentStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             y += 28;
-            Ui.Label(c, Lang.T("If sign-in fails (passcode, unsupported firmware, …): the PS5 will return to rest about 5 minutes after a network wake if nobody signs in.",
-                "Se l'accesso non riesce (passcode, firmware non supportato, …): il PS5 torna a riposo circa 5 minuti dopo un risveglio di rete se nessuno accede."),
-                Theme.F12, Theme.Muted, 240, y, 620, 36).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            y += 40;
-            pollS = Row(c, ref y, "Status check every (s)", "20 (0 = never)", false, 100);
-            probeBtn = Ui.Add(c, new DarkButton(Lang.T("Check status"), BtnKind.Normal, Ico.Search, true), 240, y);
+            pollS = Row(c, ref y, "Status check every (s)", "20 (0 = never)", false, 100, "Status check every (s)", "Background polling interval in seconds to check whether the PS5 is online or in rest mode. Set 0 to disable.");
+            probeBtn = Ui.Add(c, new DarkButton(Lang.T("Check status"), BtnKind.Normal, Ico.Search, true), FieldX, y);
             probeBtn.Click += (s, e) => Probe();
-            testWakeBtn = Ui.Add(c, new DarkButton(Lang.T("Test wake"), BtnKind.Normal, Ico.Power, true), 250 + probeBtn.Width, y);
+            testWakeBtn = Ui.Add(c, new DarkButton(Lang.T("Test wake"), BtnKind.Normal, Ico.Power, true), FieldX + probeBtn.Width + 8, y);
             testWakeBtn.Click += (s, e) => TestWake();
-            restBtn = Ui.Add(c, new DarkButton(Lang.T("Rest mode"), BtnKind.Normal, Ico.Power, true), 260 + probeBtn.Width + testWakeBtn.Width, y);
+            restBtn = Ui.Add(c, new DarkButton(Lang.T("Rest mode"), BtnKind.Normal, Ico.Power, true), testWakeBtn.Right + 8, y);
             restBtn.Click += (s, e) => W.Rest();
-            wakeResult = Ui.Label(c, "", Theme.F125, Theme.Muted, 270 + probeBtn.Width + testWakeBtn.Width + restBtn.Width, y + 5, 340, 20);
+            wakeResult = Ui.Label(c, "", Theme.F125, Theme.Muted, restBtn.Right + 10, y + 5, 280, 20);
             wakeResult.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             y += 40;
-            var chk = Ui.Label(c, MainWindow.WakeChecklist, Theme.F12, Theme.Muted, 240, y, 620, 92);
+            var chk = Ui.Label(c, MainWindow.WakeChecklist, Theme.F12, Theme.Muted, FieldX, y, 580, 92);
             chk.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             y += 96;
             c.Height = y + 8;
 
-            c = Card("Advanced");
+            c = Card("Application & Updates");
             y = 48;
-            Ui.Label(c, "Language / Lingua", Theme.F13, Theme.TextSoft, 18, y + 7, 220, 20);
+            Ui.Label(c, "Language / Lingua", Theme.F13, Theme.TextSoft, 18, y + 7, LabelW, 20);
             langSeg = new Segmented();
             foreach (var n in Lang.Names) langSeg.Add(n);
             langSeg.ItemClicked += i => langSeg.SelectedIndex = i;
-            Ui.Add(c, langSeg, 240, y); y += 44;
-            Ui.Label(c, "Updates", Theme.F13, Theme.TextSoft, 18, y + 4, 220, 20);
-            checkUpd = Ui.Add(c, new Toggle("Check GitHub for a newer version at start (once a day)", true), 240, y + 2); y += 34;
-            updBtn = Ui.Add(c, new DarkButton("Check for updates now", BtnKind.Normal, Ico.Download, true), 240, y);
+            Ui.Add(c, langSeg, FieldX, y); y += 44;
+            Ui.Label(c, "Updates", Theme.F13, Theme.TextSoft, 18, y + 4, LabelW, 20);
+            checkUpd = ToggleRow(c, ref y, "Check GitHub for a newer version at start (once a day)", true, "Automatic updates", "Checks the latest GitHub release of aleksejsgx/RetroSync once a day at startup. Nothing is installed without your confirmation.");
+            updBtn = Ui.Add(c, new DarkButton("Check for updates now", BtnKind.Normal, Ico.Download, true), FieldX, y);
             updBtn.Click += (s, e) => W.CheckForUpdates(true, r => { if (updResult != null) updResult.Text = r; });
-            updResult = Ui.Label(c, "", Theme.F125, Theme.Muted, 250 + updBtn.Width, y + 5, 420, 20);
+            updResult = Ui.Label(c, "", Theme.F125, Theme.Muted, FieldX + updBtn.Width + 10, y + 5, 380, 20);
             updResult.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             y += 40;
             if (Program.SponsorsEnabled)
             {
-                var sp = Ui.Add(c, new DarkButton("Support RetroSync (GitHub Sponsors)", BtnKind.Normal, Ico.Link, true), 240, y);
+                var sp = Ui.Add(c, new DarkButton("Support RetroSync (GitHub Sponsors)", BtnKind.Normal, Ico.Link, true), FieldX, y);
                 sp.Click += (s, e) => { try { Process.Start(Program.SponsorsUrl); } catch { } };
                 y += 40;
             }
 
-            autoStart = Ui.Add(c, new Toggle(Lang.T("Start with Windows (this exe, hidden in the tray)", "Avvia con Windows (questo exe, nascosto nell'area di notifica)"), false), 240, y + 2); y += 34;
-            toTray = Ui.Add(c, new Toggle(Lang.T("Minimize / close to the notification area (tray icon)", "Riduci / chiudi nell'area di notifica (icona)"), false), 240, y + 2); y += 40;
+            autoStart = ToggleRow(c, ref y, Lang.T("Start with Windows (this exe, hidden in the tray)", "Avvia con Windows (questo exe, nascosto nell'area di notifica)"), false, "Start with Windows", "Launches RetroSync automatically when you sign in to Windows, starting hidden in the notification area.");
+            toTray = ToggleRow(c, ref y, Lang.T("Close (X) to the notification area (tray icon)", "Chiudi (X) nell'area di notifica (icona)"), false, "Close to tray", "Clicking X hides RetroSync in the system tray instead of exiting. Clicking minimize (-) always minimizes normally to the taskbar. Use Exit in the tray menu to quit.");
+            y += 6;
 
-            Ui.Label(c, "retroarch.cfg key filters, exclusions, path mappings and mirror: editable in the settings file.", Theme.F125, Theme.Muted, 18, y, 640, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            Ui.Label(c, "Advanced rules (key filters, exclusions, path mappings): editable in RetroSync.settings.json.", Theme.F125, Theme.Muted, 18, y, 640, 20).Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             var open = Ui.Add(c, new DarkButton(Lang.T("Open RetroSync.settings.json", "Apri RetroSync.settings.json"), BtnKind.Normal, Ico.Folder, true), 18, y + 28);
             open.Click += (s, e) =>
             {
@@ -247,9 +219,12 @@ namespace RetroSync
         protected override void DoLayout()
         {
             footer.SetBounds(0, Height - 44, Width, 44);
+            save.Width = Math.Max(100, save.PreferredWidth);
+            revert.Width = revert.PreferredWidth;
             save.Location = new Point(Width - save.Width, 8);
             revert.Location = new Point(save.Left - 10 - revert.Width, 8);
-            dirtyLbl.Location = new Point(0, 18);
+            dirtyLbl.Location = new Point(0, 14);
+            dirtyLbl.Width = Math.Max(80, revert.Left - 14);
             body.SetBounds(0, 0, Width, Height - 54);
             int y = -body.VerticalScroll.Value;
             int cw = Width - 22;
@@ -260,7 +235,6 @@ namespace RetroSync
             }
         }
 
-        // Used by --page settings:<card title prefix> (screenshots / docs).
         public void ScrollToCard(string prefix)
         {
             var c = cards.Find(x => x.Title != null && x.Title.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
@@ -276,15 +250,12 @@ namespace RetroSync
             pairBtn.Focus();
         }
 
-        // ------------------------------------------------------------------ load / save (v1 validation)
+        // ------------------------------------------------------------------ load / save
         void Load()
         {
             var s = S;
             host.Text = s.FtpHost; port.Text = s.FtpPort.ToString(); user.Text = s.FtpUser; pass.Text = s.FtpPassword; timeout.Text = s.FtpTimeoutSeconds.ToString();
-            pcRoot.Text = s.PcRetroArchRoot; psRoot.Text = s.Ps5RetroArchRoot; psApp.Text = s.Ps5AppRoot;
-            ps2Local.Text = s.Ps2.LocalDir; ps2Card.Text = s.Ps2.CardName; ps2Remote.Text = s.Ps2.RemoteDir; mymc.Text = s.Ps2.MymcPath;
-            ps2InSave.SetSilently(s.Ps2.IncludeInSyncSave);
-            backup.Text = s.BackupRoot; keep.Text = s.BackupKeep.ToString(); mirLocal.Text = s.MirrorLocalRoot; mirRemote.Text = s.MirrorRemoteRoot; emuKeep.Text = s.Ui.EmulatorBackupKeep.ToString();
+            backup.Text = s.BackupRoot; keep.Text = s.BackupKeep.ToString(); emuKeep.Text = s.Ui.EmulatorBackupKeep.ToString();
             cred.Text = !string.IsNullOrEmpty(s.Wake.Credential) ? s.Wake.Credential : s.Wake.RegistKey;
             after.SelectedIndex = s.Wake.AfterWake == "saves" ? 0 : s.Wake.AfterWake == "config" ? 1 : s.Wake.AfterWake == "none" ? 3 : 2;
             waitS.Text = s.Wake.WaitSeconds.ToString(); settleS.Text = s.Wake.SettleSeconds.ToString();
@@ -292,18 +263,9 @@ namespace RetroSync
             signInAfterWake.SetSilently(s.Wake.SignInAfterWake); keepAwake.SetSilently(s.Wake.KeepAwakeDuringJobs);
             restNotice.SetSilently(s.Wake.ShowRestNotice);
             pollS.Text = s.Ui.StatusPollSeconds.ToString();
-            var d = s.Dolphin ?? new DolphinSettings();
-            dolPc.Text = d.PcUserDir; dolPs5.Text = d.Ps5UserDir;
-            dolGc.SetSilently(d.SyncGc); dolWii.SetSilently(d.SyncWii); dolInSave.SetSilently(d.IncludeInSyncSave);
             autoStart.SetSilently(Autostart.IsEnabled()); toTray.SetSilently(s.Ui.MinimizeToTray);
             langSeg.SelectedIndex = Lang.IndexOf(s.Ui.Language);
             checkUpd.SetSilently(s.Ui.CheckForUpdates);
-            ps2PcEmu.Text = s.Ps2.PcEmuDir ?? ""; ps2PsEmu.Text = s.Ps2.Ps5EmuDir ?? "";
-            var ed = s.Eden ?? new EdenSettings();
-            edenPc.Text = ed.PcSaveRoot; edenPs5.Text = ed.Ps5SaveRoot; edenPcProf.Text = ed.PcProfile; edenPsProf.Text = ed.Ps5Profile;
-            var xb = s.Xbox360 ?? new X360Settings();
-            xPc.Text = xb.PcContentRoot; xPs5.Text = xb.Ps5SavesRoot; xPcProf.Text = xb.PcProfile; xPsProf.Text = xb.Ps5Profile;
-            xRewrite.SetSilently(xb.RewriteHeaderProfile);
             wakeCard.Invalidate();
             RefreshAgentStatus();
         }
@@ -323,41 +285,19 @@ namespace RetroSync
             string credErr;
             if (!ApplyCredential(cred.Text, out credErr)) return Fail(credErr);
             var s = S;
-            s.PcRetroArchRoot = pcRoot.Text.Trim().TrimEnd('\\');
             s.FtpHost = host.Text.Trim(); s.FtpPort = p; s.FtpUser = user.Text.Trim(); s.FtpPassword = pass.Text; s.FtpTimeoutSeconds = to;
-            s.Ps5RetroArchRoot = "/" + psRoot.Text.Trim().Replace('\\', '/').Trim('/');
-            s.Ps5AppRoot = "/" + psApp.Text.Trim().Replace('\\', '/').Trim('/');
-            s.Ps2.LocalDir = ps2Local.Text.Trim(); s.Ps2.CardName = ps2Card.Text.Trim(); s.Ps2.RemoteDir = ps2Remote.Text.Trim();
-            s.Ps2.MymcPath = mymc.Text.Trim(); s.Ps2.IncludeInSyncSave = ps2InSave.Checked;
             s.BackupRoot = backup.Text.Trim().TrimEnd('\\'); s.BackupKeep = k;
-            s.MirrorLocalRoot = mirLocal.Text.Trim().TrimEnd('\\');
-            s.MirrorRemoteRoot = "/" + mirRemote.Text.Trim().Replace('\\', '/').Trim('/');
             s.Ui.EmulatorBackupKeep = ek;
             s.Wake.AfterWake = after.SelectedIndex == 0 ? "saves" : after.SelectedIndex == 1 ? "config" : after.SelectedIndex == 3 ? "none" : "all";
             s.Wake.WaitSeconds = ws; s.Wake.SettleSeconds = ss; s.Wake.UseDiscovery = useDdp.Checked;
             s.Wake.SignInAfterWake = signInAfterWake.Checked; s.Wake.KeepAwakeDuringJobs = keepAwake.Checked;
             s.Wake.ShowRestNotice = restNotice.Checked;
             s.Ui.StatusPollSeconds = ps;
-            if (s.Dolphin == null) s.Dolphin = new DolphinSettings();
-            s.Dolphin.PcUserDir = dolPc.Text.Trim().TrimEnd('\\');
-            s.Dolphin.Ps5UserDir = "/" + dolPs5.Text.Trim().Replace('\\', '/').Trim('/');
-            s.Dolphin.SyncGc = dolGc.Checked; s.Dolphin.SyncWii = dolWii.Checked; s.Dolphin.IncludeInSyncSave = dolInSave.Checked;
             s.Ui.MinimizeToTray = toTray.Checked; s.Ui.StartWithWindows = autoStart.Checked;
             string oldLang = Lang.Normalize(s.Ui.Language);
             s.Ui.Language = Lang.Codes[Math.Max(0, Math.Min(Lang.Codes.Length - 1, langSeg.SelectedIndex))];
             bool langChanged = oldLang != s.Ui.Language;
             s.Ui.CheckForUpdates = checkUpd.Checked;
-            s.Ps2.PcEmuDir = ps2PcEmu.Text.Trim().TrimEnd('\\');
-            s.Ps2.Ps5EmuDir = ps2PsEmu.Text.Trim().Length == 0 ? "" : "/" + ps2PsEmu.Text.Trim().Replace('\\', '/').Trim('/');
-            if (s.Eden == null) s.Eden = new EdenSettings();
-            s.Eden.PcSaveRoot = edenPc.Text.Trim().TrimEnd('\\');
-            s.Eden.Ps5SaveRoot = edenPs5.Text.Trim().Length == 0 ? new EdenSettings().Ps5SaveRoot : "/" + edenPs5.Text.Trim().Replace('\\', '/').Trim('/');
-            s.Eden.PcProfile = edenPcProf.Text.Trim().ToUpperInvariant(); s.Eden.Ps5Profile = edenPsProf.Text.Trim().ToUpperInvariant();
-            if (s.Xbox360 == null) s.Xbox360 = new X360Settings();
-            s.Xbox360.PcContentRoot = xPc.Text.Trim().TrimEnd('\\');
-            s.Xbox360.Ps5SavesRoot = xPs5.Text.Trim().Length == 0 ? new X360Settings().Ps5SavesRoot : "/" + xPs5.Text.Trim().Replace('\\', '/').Trim('/');
-            s.Xbox360.PcProfile = xPcProf.Text.Trim().ToUpperInvariant(); s.Xbox360.Ps5Profile = xPsProf.Text.Trim().ToUpperInvariant();
-            s.Xbox360.RewriteHeaderProfile = xRewrite.Checked;
             if (!Demo.On && autoStart.Checked != Autostart.IsEnabled())
             {
                 try { Autostart.Set(autoStart.Checked); W.Log(autoStart.Checked ? "Start with Windows: on (" + Autostart.Command + ")" : "Start with Windows: off"); }
@@ -376,18 +316,12 @@ namespace RetroSync
             return true;
         }
 
-        // decimal user-credential, or a PS5-RegistKey (hex) from which it is derived
         bool ApplyCredential(string text, out string err)
         {
             err = null;
             text = (text ?? "").Trim();
             var w = S.Wake;
-            if (text.Length == 0)
-            {
-                // cleared: forget the manual code (a pairing keeps its RegistKey unless cleared too)
-                w.Credential = ""; w.RegistKey = "";
-                return true;
-            }
+            if (text.Length == 0) { w.Credential = ""; w.RegistKey = ""; return true; }
             ulong v;
             if (text.All(char.IsDigit) && ulong.TryParse(text, out v) && v > 0)
             {
@@ -405,29 +339,27 @@ namespace RetroSync
         }
 
         static ulong SafeCred(string rk) { try { return RemotePlay.CredentialFromRegistKey(rk); } catch { return 0; } }
-
         bool Fail(string msg) { DarkDialog.Info(FindForm(), "Settings", msg, Ico.Warning, Theme.Warn); return false; }
 
-        // ------------------------------------------------------------------ actions
         void TestConnection()
         {
             string h = host.Text.Trim(); int p;
-            if (!int.TryParse(port.Text.Trim(), out p)) { connResult.Text = "Invalid port"; return; }
-            connResult.ForeColor = Theme.Muted; connResult.Text = "Provo " + h + ":" + p + "\u2026";
+            if (!int.TryParse(port.Text.Trim(), out p)) { connResult.Text = Lang.T("Invalid port"); return; }
+            connResult.ForeColor = Theme.Muted; connResult.Text = Lang.F("Testing {0}:{1}…", h, p);
             connBtn.Enabled = false;
             Task.Factory.StartNew(() => { int ms; bool ok = Ps5Probe.FtpAnswers(h, p, 2500, out ms); return ok ? ms : -1; }).ContinueWith(t =>
             {
                 connBtn.Enabled = true;
                 int ms = t.IsFaulted ? -1 : t.Result;
                 connResult.ForeColor = ms >= 0 ? Theme.Ok : Theme.Bad;
-                connResult.Text = ms >= 0 ? "\u2714 FTP answers (" + ms + " ms)" : "\u2716 No reply on " + h + ":" + p;
+                connResult.Text = ms >= 0 ? "✔ " + Lang.F("FTP answers ({0} ms)", ms) : "✖ " + Lang.F("No reply on {0}:{1}", h, p);
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
         void Probe()
         {
             string h = host.Text.Trim();
-            wakeResult.ForeColor = Theme.Muted; wakeResult.Text = "Asking status from " + h + " (UDP 9302)\u2026";
+            wakeResult.ForeColor = Theme.Muted; wakeResult.Text = "Asking status from " + h + " (UDP 9302)…";
             probeBtn.Enabled = false;
             Task.Factory.StartNew(() => Ddp.Probe(h, 1500, 3)).ContinueWith(t =>
             {
@@ -436,13 +368,12 @@ namespace RetroSync
                 if (d == null) { wakeResult.ForeColor = Theme.Bad; wakeResult.Text = "No reply (PS5 fully off, wrong IP or different network)"; return; }
                 wakeResult.ForeColor = d.Standby ? Theme.Blue : d.Awake ? Theme.Ok : Theme.Warn;
                 wakeResult.Text = (d.Standby ? Lang.T("In rest mode") : d.Awake ? Lang.T("Awake") : d.Code + " " + d.StatusText) +
-                    (d.HostName.Length > 0 ? " \u00B7 " + d.HostName : "") + (d.Firmware.Length > 0 ? " \u00B7 firmware " + d.Firmware : "");
+                    (d.HostName.Length > 0 ? " · " + d.HostName : "") + (d.Firmware.Length > 0 ? " · firmware " + d.Firmware : "");
                 W.Log("Remote Play status: " + wakeResult.Text);
                 RefreshAgentStatus();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
-        // Called by MainWindow when "Don't show again" was ticked in the rest-mode notice.
         public void SyncRestNotice() { if (restNotice != null) restNotice.SetSilently(S.Wake.ShowRestNotice); }
 
         void TestWake()
@@ -461,12 +392,12 @@ namespace RetroSync
         {
             if (W.Busy) return;
             string h = host.Text.Trim();
-            if (h.Length == 0) { Fail("Inserisci prima l'IP del PS5 (sezione Connection)."); return; }
+            if (h.Length == 0) { Fail(Lang.T("Enter the PS5 IP first (Connection section).")); return; }
             if (Demo.On) { DarkDialog.Info(FindForm(), "Demo", "Demo mode does not send anything."); return; }
             W.SetBusy(true);
             pairBtn.Enabled = false;
-            wakeResult.ForeColor = Theme.Muted; wakeResult.Text = "Pairing with " + h + "\u2026";
-            W.Log("Pairing automatica con " + h + "\u2026");
+            wakeResult.ForeColor = Theme.Muted; wakeResult.Text = "Pairing with " + h + "…";
+            W.Log("Pairing automatica con " + h + "…");
             string acc = null;
             Task.Factory.StartNew(() => PairHelper.Pair(h, W.Log, out acc)).ContinueWith(t =>
             {
@@ -486,15 +417,14 @@ namespace RetroSync
                 w.Credential = RemotePlay.CredentialFromRegistKey(r.RegistKey).ToString();
                 w.PairedOn = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
                 try { SettingsStore.Save(S); } catch (Exception ex) { W.Log("ERROR saving settings: " + ex.Message); }
-                W.Log("Pairto a " + (r.Nickname.Length > 0 ? r.Nickname : "PS5") + " (" + r.Mac + "). Wake credential saved.");
+                W.Log("Paired with " + (r.Nickname.Length > 0 ? r.Nickname : "PS5") + " (" + r.Mac + "). Wake credential saved.");
                 ActivityLog.Add(new ActivityEntry { Kind = "Wake", Title = "Pairing PS5", Detail = "paired with " + r.Nickname, Status = "ok" });
                 cred.Text = w.Credential;
-                wakeResult.ForeColor = Theme.Ok; wakeResult.Text = "\u2714 Pairto a " + r.Nickname;
+                wakeResult.ForeColor = Theme.Ok; wakeResult.Text = "✔ " + Lang.F("Paired with {0}", r.Nickname);
                 wakeCard.Invalidate();
                 W.SettingsSaved();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
-
 
         void RefreshAgentStatus()
         {
@@ -536,12 +466,12 @@ namespace RetroSync
             Icons.Draw(g, ok ? Ico.Check : Ico.Power, new RectangleF(r.X + 14, r.Y + 14, 17, 17), ok ? Theme.Ok : Theme.Muted, 1.7f);
             string t = ok
                 ? (w.Nickname.Length > 0
-                    ? Lang.T("Configured", "Configurata") + " \u00B7 " + Lang.T("paired with ", "associato a ") + w.Nickname
+                    ? Lang.T("Configured", "Configurata") + " · " + Lang.T("paired with ", "associato a ") + w.Nickname
                       + (w.Mac.Length > 0 ? " (" + w.Mac + ")" : "")
                       + (w.PairedOn.Length > 0 ? Lang.T(" on ", " il ") + w.PairedOn : "")
-                    : Lang.T("Configured \u00B7 wake credential entered manually", "Configurata \u00B7 codice di accensione inserito a mano"))
-                : Lang.T("Not configured \u00B7 pair the PS5 once to wake it from rest mode",
-                    "Non configurata \u00B7 associa il PS5 una volta per accenderlo dalla modalit\u00E0 riposo");
+                    : Lang.T("Configured · wake credential entered manually", "Configurata · codice di accensione inserito a mano"))
+                : Lang.T("Not configured · pair the PS5 once to wake it from rest mode",
+                    "Non configurata · associa il PS5 una volta per accenderlo dalla modalità riposo");
             Theme.Text1(g, t, Theme.S13, Theme.Text, new Rectangle(r.X + 42, r.Y, r.Width - 50, r.Height));
         }
     }

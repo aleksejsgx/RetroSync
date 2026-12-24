@@ -64,11 +64,11 @@ namespace RetroSync
         {
             try
             {
-                var root = Path.GetPathRoot(path);
+                var root = string.IsNullOrEmpty(path) ? null : Path.GetPathRoot(path);
                 if (string.IsNullOrEmpty(root)) return null;
                 var d = new DriveInfo(root);
                 if (!d.IsReady) return null;
-                return Util.Size(d.AvailableFreeSpace) + " of " + Util.Size(d.TotalSize);
+                return Lang.F("{0} of {1}", Util.Size(d.AvailableFreeSpace), Util.Size(d.TotalSize));
             }
             catch { return null; }
         }
@@ -76,8 +76,9 @@ namespace RetroSync
 
     class DashboardPage : Page
     {
-        readonly CardPanel pcCard, psCard, lastCard, actions, recent, issues;
-        readonly DarkButton tSaves, tConfig, tPs2, tBackup, all, preview, wake, wakeSync, rest, openLog;
+        readonly CardPanel pcCard, psCard, lastCard, platformsCard, recent, issues;
+        readonly DarkButton pRa, pPs2, pDol, pEden, pX360, pRecomp;
+        readonly DarkButton allBtn, backupBtn, wake, wakeSync, rest, openLog;
         string pcFree;
 
         public DashboardPage(MainWindow w) : base(w, "dashboard", "Dashboard")
@@ -85,64 +86,117 @@ namespace RetroSync
             pcCard = new CardPanel { PaintExtra = PaintPc };
             psCard = new CardPanel { PaintExtra = PaintPs5 };
             lastCard = new CardPanel { PaintExtra = PaintLast };
-            actions = new CardPanel(Lang.T("Quick actions")) { Hint = Lang.T("Every action shows a preview first \u2014 nothing is written without confirmation") };
+            platformsCard = new CardPanel(Lang.T("Platforms")) { Hint = Lang.T("Pick a platform to check saves or configure its paths") };
             recent = new CardPanel(Lang.T("Recent activity")) { PaintExtra = PaintRecent };
             issues = new CardPanel { PaintExtra = PaintIssues };
-            foreach (var c in new[] { pcCard, psCard, lastCard, actions, recent, issues }) Controls.Add(c);
+            foreach (var c in new[] { pcCard, psCard, lastCard, platformsCard, recent, issues }) Controls.Add(c);
 
-            tSaves = Tile(Lang.T("Sync saves"), Ico.Save, Theme.Accent, () => W.StartRetroArch(SyncScope.Saves));
-            tConfig = Tile(Lang.T("Sync RetroArch"), Ico.Gamepad, Theme.Blue, () => W.StartRetroArch(SyncScope.Config));
-            tPs2 = Tile(Lang.T("PS2 memory card"), Ico.Card, Theme.Violet, () => W.OpenPs2(true));
-            tBackup = Tile(Lang.T("PS5 backup"), Ico.Database, Theme.Warn, () => { W.Navigate("backup"); W.Backup.StartMirror(); });
-            all = new DarkButton(Lang.T("Sync all\u2026", "Sincronizza tutto\u2026"), BtnKind.Primary, Ico.Sync);
-            all.Click += (s, e) => W.StartRetroArch(SyncScope.All);
-            preview = new DarkButton(Lang.T("Preview only"), BtnKind.Normal, Ico.Eye);
-            preview.Click += (s, e) => { W.SetDryRun(true); W.StartRetroArch(SyncScope.All); };
-            wake = new DarkButton(Lang.T("Wake PS5"), BtnKind.Normal, Ico.Power);
-            wake.Click += (s, e) => W.Wake(false);
-            wakeSync = new DarkButton(Lang.T("Wake and sync"), BtnKind.Normal, Ico.Power);
-            wakeSync.Click += (s, e) => W.Wake(true);
-            rest = new DarkButton(Lang.T("Rest mode"), BtnKind.Normal, Ico.Power);
+            pRa = PlatformTile("RetroArch", Ico.Gamepad, Theme.Accent, "retroarch");
+            pPs2 = PlatformTile("PS2", Ico.Card, Theme.Violet, "ps2");
+            pDol = PlatformTile("Dolphin", Ico.Dolphin, Theme.Blue, "dolphin");
+            pEden = PlatformTile("Switch \u00B7 Eden", Ico.Console, Theme.Ok, "eden");
+            pX360 = PlatformTile("Xbox 360", Ico.Gamepad, Theme.Warn, "xbox360");
+            pRecomp = PlatformTile("Recomp", Ico.Archive, Theme.AccentHi, "recomp");
+
+            allBtn = new DarkButton(Lang.T("Sync all\u2026", "Sincronizza tutto\u2026"), BtnKind.Primary, Ico.Sync) { BackColor = Theme.Card };
+            allBtn.Click += (s, e) => W.StartRetroArch(SyncScope.All);
+            backupBtn = new DarkButton(Lang.T("Backup"), BtnKind.Normal, Ico.Database) { BackColor = Theme.Card };
+            backupBtn.Click += (s, e) => W.Navigate("backup");
+            rest = new DarkButton(Lang.T("Rest mode"), BtnKind.Normal, Ico.Power) { BackColor = Theme.Card };
             rest.Click += (s, e) => W.Rest();
-            foreach (var b in new[] { all, preview, rest, wake, wakeSync }) { b.BackColor = Theme.Card; actions.Controls.Add(b); }
+            wake = new DarkButton(Lang.T("Wake PS5"), BtnKind.Normal, Ico.Power) { BackColor = Theme.Card };
+            wake.Click += (s, e) => W.Wake(false);
+            wakeSync = new DarkButton(Lang.T("Wake and sync"), BtnKind.Normal, Ico.Power) { BackColor = Theme.Card };
+            wakeSync.Click += (s, e) => W.Wake(true);
+            foreach (var b in new[] { allBtn, backupBtn, rest, wake, wakeSync }) platformsCard.Controls.Add(b);
+
             openLog = new DarkButton(Lang.T("Open Log"), BtnKind.Normal, null, true) { BackColor = Theme.Card };
             openLog.Click += (s, e) => W.Navigate("log");
             recent.Controls.Add(openLog);
+
             ActivityLog.Changed += () => W.Ui(() => { lastCard.Invalidate(); recent.Invalidate(); UpdateTiles(); });
         }
 
-        DarkButton Tile(string title, Ico ico, Color tint, Action click)
+        DarkButton PlatformTile(string title, Ico ico, Color tint, string navKey)
         {
-            var b = new DarkButton(title, BtnKind.Normal, ico) { SubText = "", TileTint = tint, Height = 52, BackColor = Theme.Card };
-            b.Click += (s, e) => click();
-            actions.Controls.Add(b);
+            var b = new DarkButton(title, BtnKind.Normal, ico) { SubText = "", TileTint = tint, Height = 48, BackColor = Theme.Card };
+            b.Click += (s, e) => W.Navigate(navKey);
+            platformsCard.Controls.Add(b);
             return b;
         }
 
-        public override string Subtitle { get { return Lang.T("Overview of PC, PS5 and recent syncs"); } }
+        public override string Subtitle { get { return Lang.T("Overview of PC, PS5 and platforms"); } }
+
+        string FirstFreeDrivePath()
+        {
+            var candidates = new[] {
+                S.BackupRoot,
+                S.PcRetroArchRoot,
+                S.Ps2 != null ? S.Ps2.LocalDir : null,
+                S.Dolphin != null ? S.Dolphin.PcUserDir : null,
+                S.Eden != null ? S.Eden.PcSaveRoot : null,
+                S.Xbox360 != null ? S.Xbox360.PcContentRoot : null,
+                SettingsStore.ExeDir
+            };
+            foreach (var c in candidates)
+            {
+                if (!string.IsNullOrEmpty(c))
+                {
+                    var free = CardPaint.Free(c);
+                    if (free != null) return free;
+                }
+            }
+            return null;
+        }
 
         public override void Entered()
         {
-            pcFree = Demo.On ? "412 GB of 2 TB" : CardPaint.Free(S.PcRetroArchRoot);
+            pcFree = Demo.On ? Lang.F("{0} of {1}", "412.00 GB", "2.00 TB") : FirstFreeDrivePath();
             UpdateTiles();
             Invalidate(true);
         }
 
         public override void StatusChanged() { UpdateTiles(); psCard.Invalidate(); issues.Invalidate(); }
-        public override void BusyChanged(bool busy) { foreach (var b in new[] { tSaves, tConfig, tPs2, tBackup, all, preview, rest, wake, wakeSync }) b.Enabled = !busy; }
+        public override void BusyChanged(bool busy) { foreach (var b in new[] { allBtn, backupBtn, rest, wake, wakeSync }) b.Enabled = !busy; }
         public override void SettingsChanged() { Entered(); }
+
+        int ConfiguredCount()
+        {
+            if (Demo.On) return 6;
+            int n = 0;
+            if (!string.IsNullOrEmpty(S.PcRetroArchRoot) && Directory.Exists(S.PcRetroArchRoot)) n++;
+            if (S.Ps2 != null && !string.IsNullOrEmpty(S.Ps2.LocalDir) && Directory.Exists(S.Ps2.LocalDir)) n++;
+            if (S.Dolphin != null && !string.IsNullOrEmpty(S.Dolphin.PcUserDir) && Directory.Exists(S.Dolphin.PcUserDir)) n++;
+            if (S.Eden != null && !string.IsNullOrEmpty(S.Eden.PcSaveRoot) && Directory.Exists(S.Eden.PcSaveRoot)) n++;
+            if (S.Xbox360 != null && !string.IsNullOrEmpty(S.Xbox360.PcContentRoot) && Directory.Exists(S.Xbox360.PcContentRoot)) n++;
+            if (S.Recomp != null && S.Recomp.Entries != null && S.Recomp.Entries.Count > 0) n++;
+            return n;
+        }
 
         void UpdateTiles()
         {
             var ra = W.RetroArch;
-            tSaves.SubText = ra.HasPlan && ra.Selected > 0 ? ra.Selected + Lang.T(" changes pending", " changes in attesa") : Lang.T("Saves and states");
-            tConfig.SubText = "Config, core, shader, playlist";
-            tPs2.SubText = "\u201C" + S.Ps2.CardName + "\u201D";
-            var lb = ActivityLog.Last(a => a.Kind == "Backup" && a.Title.StartsWith("Mirror") && a.Status != "dry");
-            tBackup.SubText = lb == null ? Lang.T("Full mirror, read-only") : Lang.T("Last: ", "Ultimo: ") + ActivityLog.Ago(lb.Time);
-            wake.Text = Lang.T("Wake PS5"); wakeSync.Text = Lang.T("Wake and sync"); rest.Text = Lang.T("Rest mode");
-            wake.Width = wake.PreferredWidth; wakeSync.Width = wakeSync.PreferredWidth; rest.Width = rest.PreferredWidth;
-            foreach (var b in new[] { tSaves, tConfig, tPs2, tBackup }) b.Invalidate();
+            bool raOk = Demo.On || (!string.IsNullOrEmpty(S.PcRetroArchRoot) && Directory.Exists(S.PcRetroArchRoot));
+            pRa.SubText = ra.HasPlan && ra.Selected > 0
+                ? Lang.F("{0} change(s) pending", ra.Selected)
+                : (raOk ? Lang.T("Configured") : Lang.T("Not configured"));
+
+            bool ps2Ok = Demo.On || (S.Ps2 != null && !string.IsNullOrEmpty(S.Ps2.LocalDir) && Directory.Exists(S.Ps2.LocalDir));
+            pPs2.SubText = ps2Ok ? "\u201C" + S.Ps2.CardName + "\u201D" : Lang.T("Not configured");
+
+            bool dolOk = Demo.On || (S.Dolphin != null && !string.IsNullOrEmpty(S.Dolphin.PcUserDir) && Directory.Exists(S.Dolphin.PcUserDir));
+            pDol.SubText = dolOk ? Lang.T("Configured") : Lang.T("Not configured");
+
+            bool edenOk = Demo.On || (S.Eden != null && !string.IsNullOrEmpty(S.Eden.PcSaveRoot) && Directory.Exists(S.Eden.PcSaveRoot));
+            pEden.SubText = edenOk ? Lang.T("Configured") : Lang.T("Not configured");
+
+            bool xOk = Demo.On || (S.Xbox360 != null && !string.IsNullOrEmpty(S.Xbox360.PcContentRoot) && Directory.Exists(S.Xbox360.PcContentRoot));
+            pX360.SubText = xOk ? Lang.T("Configured") : Lang.T("Not configured");
+
+            int rCount = Demo.On ? 2 : (S.Recomp != null && S.Recomp.Entries != null ? S.Recomp.Entries.Count : 0);
+            pRecomp.SubText = rCount > 0 ? Lang.F("{0} game(s)", rCount) : Lang.T("No games yet");
+
+            foreach (var b in new[] { pRa, pPs2, pDol, pEden, pX360, pRecomp }) b.Invalidate();
             if (Ready && Width > 0) DoLayout();
         }
 
@@ -150,33 +204,40 @@ namespace RetroSync
         {
             int w = Width, gap = 14;
             int cw = (w - 2 * gap) / 3;
-            pcCard.SetBounds(0, 0, cw, 126);
-            psCard.SetBounds(cw + gap, 0, cw, 126);
-            lastCard.SetBounds(2 * (cw + gap), 0, w - 2 * (cw + gap), 126);
-            actions.SetBounds(0, 140, w, 152);
-            int tw = (w - 32 - 3 * 12) / 4;
-            var tiles = new[] { tSaves, tConfig, tPs2, tBackup };
-            for (int i = 0; i < 4; i++) tiles[i].SetBounds(16 + i * (tw + 12), 44, tw, 52);
-            all.Location = new Point(16, 106);
-            preview.Location = new Point(all.Right + 10, 106);
-            wakeSync.Location = new Point(w - 16 - wakeSync.Width, 106);
-            wake.Location = new Point(wakeSync.Left - 10 - wake.Width, 106);
-            rest.Location = new Point(wake.Left - 10 - rest.Width, 106);
-            int top = 306, h = Math.Max(150, Height - top);
+            pcCard.SetBounds(0, 0, cw, 122);
+            psCard.SetBounds(cw + gap, 0, cw, 122);
+            lastCard.SetBounds(2 * (cw + gap), 0, w - 2 * (cw + gap), 122);
+
+            int py = 136;
+            int tw = (w - 32 - 2 * 10) / 3;
+            var tiles = new[] { pRa, pPs2, pDol, pEden, pX360, pRecomp };
+            for (int i = 0; i < 6; i++)
+            {
+                int col = i % 3, row = i / 3;
+                tiles[i].SetBounds(16 + col * (tw + 10), 42 + row * 56, tw, 48);
+            }
+            int actionsY = 42 + 2 * 56 + 6;
+            int actionsBottom = Ui.LayoutToolbar(16, actionsY, w - 32, 8, 8, new Control[] { allBtn, backupBtn }, new Control[] { rest, wake, wakeSync });
+            int pHeight = actionsBottom + 14;
+            platformsCard.SetBounds(0, py, w, pHeight);
+
+            int top = py + pHeight + gap;
+            int h = Math.Max(140, Height - top);
             int rw = (int)(w * 0.58);
             recent.SetBounds(0, top, rw, h);
             issues.SetBounds(rw + gap, top, w - rw - gap, h);
+            openLog.Width = openLog.PreferredWidth;
             openLog.Location = new Point(recent.Width - 16 - openLog.Width, 10);
         }
 
         // ------------------------------------------------------------------ cards
         void PaintPc(Graphics g)
         {
-            bool raOk = Demo.On || Directory.Exists(S.PcRetroArchRoot);
-            CardPaint.Header(g, pcCard, Ico.Monitor, Theme.Accent, "PC Windows", W.MachineName, raOk ? Lang.T("Ready") : Lang.T("Needs attention"), raOk ? Theme.BadgeKind.Ok : Theme.BadgeKind.Bad);
-            int y = 60, cw = pcCard.Width - 32;
-            CardPaint.Kv(g, 16, y, 92, cw, "RetroArch", S.PcRetroArchRoot, true, raOk ? (Color?)null : Theme.Bad); y += 19;
-            CardPaint.Kv(g, 16, y, 92, cw, "PCSX2", S.Ps2.LocalDir, true); y += 19;
+            bool ok = W.AnyPlatformConfigured();
+            CardPaint.Header(g, pcCard, Ico.Monitor, Theme.Accent, "PC", W.MachineName, ok ? Lang.T("Ready") : Lang.T("Configure"), ok ? Theme.BadgeKind.Ok : Theme.BadgeKind.Conflict);
+            int y = 58, cw = pcCard.Width - 32;
+            CardPaint.Kv(g, 16, y, 92, cw, Lang.T("Platforms"), Lang.F("{0} / 6 configured", ConfiguredCount())); y += 19;
+            CardPaint.Kv(g, 16, y, 92, cw, Lang.T("Backup"), string.IsNullOrEmpty(S.BackupRoot) ? "\u2014" : S.BackupRoot, true); y += 19;
             CardPaint.Kv(g, 16, y, 92, cw, Lang.T("Free space"), pcFree ?? "\u2014");
         }
 
@@ -193,15 +254,21 @@ namespace RetroSync
                 default: pill = "\u2026"; k = Theme.BadgeKind.Neutral; break;
             }
             CardPaint.Header(g, psCard, Ico.Console, Theme.Blue, "PS5 (jailbreak)", "FTP " + S.FtpHost + ":" + S.FtpPort, pill, k);
-            int y = 60, cw = psCard.Width - 32;
-            CardPaint.Kv(g, 16, y, 92, cw, "Homebrew", S.Ps5RetroArchRoot, true); y += 19;
+            int y = 58, cw = psCard.Width - 32;
+            string ftpDetail = st.Power == Ps5Power.FtpOnline ? Lang.F("Online ({0} ms)", st.LatencyMs) : Lang.T(MainWindow.PowerText(st.Power));
+            CardPaint.Kv(g, 16, y, 92, cw, "FTP", ftpDetail); y += 19;
             string fw = st.Ddp != null && st.Ddp.Firmware.Length > 0 ? st.Ddp.Firmware + (st.Ddp.HostName.Length > 0 ? " \u00B7 " + st.Ddp.HostName : "") : "\u2014";
             CardPaint.Kv(g, 16, y, 92, cw, "Firmware", fw); y += 19;
             bool wk = S.Wake.IsConfigured();
             CardPaint.Kv(g, 16, y, 92, cw, Lang.T("Wake"), wk ? Lang.T("configured") + (S.Wake.Nickname.Length > 0 ? " \u00B7 " + S.Wake.Nickname : "") : Lang.T("not configured"), false, wk ? (Color?)null : Theme.Muted);
         }
 
-        static bool IsSync(ActivityEntry a) { return (a.Kind == "Saves" || a.Kind == "RetroArch" || a.Kind == "All" || a.Kind == "PS2" || a.Kind == "Dolphin") && (a.Status == "ok" || a.Status == "error") && a.Title != "Preview" && a.Title != "Analysis"; }
+        static bool IsSync(ActivityEntry a)
+        {
+            return (a.Kind == "Saves" || a.Kind == "RetroArch" || a.Kind == "All" || a.Kind == "PS2" ||
+                    a.Kind == "Dolphin" || a.Kind == "Switch \u00B7 Eden" || a.Kind == "Xbox 360" || a.Kind == "Recomp")
+                && (a.Status == "ok" || a.Status == "error") && a.Title != "Preview" && a.Title != "Analysis";
+        }
 
         void PaintLast(Graphics g)
         {
@@ -209,12 +276,16 @@ namespace RetroSync
             if (a == null)
             {
                 CardPaint.Header(g, lastCard, Ico.Clock, Theme.Muted, Lang.T("Last sync"), Lang.T("never"), null, Theme.BadgeKind.Neutral);
-                Theme.Text1(g, Lang.T("No sync recorded yet."), Theme.F125, Theme.Muted, new Rectangle(16, 60, lastCard.Width - 32, 20));
+                Theme.Text1(g, Lang.T("No sync recorded yet."), Theme.F125, Theme.Muted, new Rectangle(16, 58, lastCard.Width - 32, 20));
                 return;
             }
             CardPaint.Header(g, lastCard, Ico.Clock, Theme.Ok, Lang.T("Last sync"), ActivityLog.Ago(a.Time), a.Status == "ok" ? "OK" : Lang.T("Errors"), a.Status == "ok" ? Theme.BadgeKind.Ok : Theme.BadgeKind.Bad);
-            int y = 60, cw = lastCard.Width - 32;
-            CardPaint.Kv(g, 16, y, 92, cw, Lang.T("Type"), a.Kind == "PS2" ? "PS2 memory card" : a.Kind == "Dolphin" ? "Dolphin \u21C4 Porpoise" : "RetroArch \u00B7 " + a.Kind); y += 19;
+            int y = 58, cw = lastCard.Width - 32;
+            string typeText = a.Kind == "PS2" ? Lang.T("PS2 memory card")
+                : a.Kind == "Dolphin" ? "Dolphin \u21C4 Porpoise"
+                : (a.Kind == "Saves" || a.Kind == "RetroArch" || a.Kind == "All") ? "RetroArch \u00B7 " + a.Kind
+                : a.Kind;
+            CardPaint.Kv(g, 16, y, 92, cw, Lang.T("Type"), typeText); y += 19;
             CardPaint.Kv(g, 16, y, 92, cw, Lang.T("Transferred"), a.Files > 0 ? a.Files + (a.Files == 1 ? " file" : " files") + (a.Bytes > 0 ? " \u00B7 " + Util.Size(a.Bytes) : "") : a.Detail); y += 19;
             Theme.Text1(g, Lang.T("Direction"), Theme.F125, Theme.Muted, new Rectangle(16, y, 92, 20));
             int x = 108;
@@ -248,22 +319,29 @@ namespace RetroSync
             Theme.Text1(g, Lang.T("Needs attention"), Theme.S135, Theme.Text, new Rectangle(42, 13, issues.Width - 60, 22));
             var rows = new List<KeyValuePair<Theme.BadgeKind, string>>();
             var st = W.Status;
-            if (st.Power == Ps5Power.Offline) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Bad, "PS5 unreachable at " + S.FtpHost + ":" + S.FtpPort));
-            else if (st.Power == Ps5Power.AwakeNoFtp) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Conflict, "PS5 awake but FTP is not answering: start the FTP payload"));
-            else if (st.Power == Ps5Power.RestMode) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Down, S.Wake.IsConfigured() ? "PS5 in rest mode: usa \u201CWake PS5\u201D" : "PS5 in rest mode: set up remote power-on"));
+            if (W.PendingUpdate != null)
+                rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Up, Lang.F("Update available: {0}", W.PendingUpdate.Tag)));
+            if (st.Power == Ps5Power.Offline) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Bad, Lang.F("PS5 unreachable at {0}:{1}", S.FtpHost, S.FtpPort)));
+            else if (st.Power == Ps5Power.AwakeNoFtp) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Conflict, Lang.T("PS5 awake but FTP is not answering: start the FTP payload")));
+            else if (st.Power == Ps5Power.RestMode) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Down, S.Wake.IsConfigured() ? Lang.T("PS5 in rest mode: use Wake PS5") : Lang.T("PS5 in rest mode: set up remote power-on")));
             foreach (var it in W.RetroArch.LastIssues)
             {
                 var k = RetroArchPage.KindOf(it);
                 rows.Add(new KeyValuePair<Theme.BadgeKind, string>(k, (it.Display ?? "").Split('/').Last() + " \u00B7 " + Lang.T(it.Reason)));
             }
-            if (!S.Wake.IsConfigured() && st.Power != Ps5Power.RestMode) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Info, "Remote power-on not configured (Settings)"));
-            if (S.Dolphin == null || string.IsNullOrEmpty(S.Dolphin.PcUserDir)) rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Info, "Dolphin \u21C4 Porpoise: set the Dolphin User folder in Settings"));
+            if (!S.Wake.IsConfigured() && st.Power != Ps5Power.RestMode)
+                rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Info, Lang.T("Remote power-on not configured (Settings)")));
+            if (!Demo.On && ConfiguredCount() == 0)
+                rows.Add(new KeyValuePair<Theme.BadgeKind, string>(Theme.BadgeKind.Conflict, Lang.T("No platform configured yet: open a platform and expand Paths")));
             int y = 46, max = Math.Max(1, (issues.Height - 52) / 28);
+            if (rows.Count == 0)
+            {
+                Theme.Text1(g, Lang.T("Everything looks good."), Theme.F125, Theme.Muted, new Rectangle(16, y, issues.Width - 32, 22));
+                return;
+            }
             foreach (var r in rows.Take(max))
             {
-                string tag = r.Key == Theme.BadgeKind.Conflict ? "Conflict" : r.Key == Theme.BadgeKind.Down ? "PS5 \u2192 PC" : r.Key == Theme.BadgeKind.Up ? "PC \u2192 PS5" : r.Key == Theme.BadgeKind.Merge ? "Merge" : r.Key == Theme.BadgeKind.Bad ? "Offline" : "Info";
-                if (r.Key == Theme.BadgeKind.Down && r.Value.StartsWith("PS5 in rest mode")) tag = "Rest";
-                if (r.Key == Theme.BadgeKind.Conflict && r.Value.StartsWith("PS5 awake")) tag = "FTP";
+                string tag = r.Key == Theme.BadgeKind.Conflict ? Lang.T("Warning") : r.Key == Theme.BadgeKind.Down ? "PS5" : r.Key == Theme.BadgeKind.Up ? Lang.T("Update") : r.Key == Theme.BadgeKind.Merge ? "Merge" : r.Key == Theme.BadgeKind.Bad ? "Offline" : "Info";
                 int bw = Theme.Badge(g, tag, r.Key, 16, y + 11);
                 Theme.Text1(g, r.Value, Theme.F125, Theme.TextSoft, new Rectangle(16 + bw + 8, y, issues.Width - 40 - bw, 22));
                 y += 28;

@@ -837,12 +837,19 @@ namespace RetroSync
             lv.DoubleClick += (s, e) => { if (lv.SelectedItems.Count > 0) CycleDir((SaveItem)lv.SelectedItems[0].Tag); };
             Controls.Add(lv);
 
-            btnSync = MakeButton("Sync", 20, 456, 150, true);
-            btnAnalyze = MakeButton("Recheck", 180, 456, 110, false);
-            btnUp = MakeButton("Force PC \u2192 PS5", 300, 456, 130, false);
-            btnDown = MakeButton("Force PS5 \u2192 PC", 440, 456, 130, false);
-            btnSettings = MakeButton("\u2699", 740, 456, 60, false);
+            btnSync = MakeButton(Lang.T("Sync"), 20, 456, 120, true);
+            btnAnalyze = MakeButton(Lang.T("Recheck"), 150, 456, 110, false);
+            btnUp = MakeButton(Lang.T("Force PC \u2192 PS5"), 270, 456, 130, false);
+            btnDown = MakeButton(Lang.T("Force PS5 \u2192 PC"), 410, 456, 130, false);
+            btnSettings = MakeButton("\u2699", 740, 456, 48, false);
             btnSettings.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            int bx = 20;
+            foreach (var b in new[] { btnSync, btnAnalyze, btnUp, btnDown })
+            {
+                b.Width = Math.Max(b.Width, TextRenderer.MeasureText(b.Text, b.Font).Width + 28);
+                b.Location = new Point(bx, 456);
+                bx += b.Width + 8;
+            }
             btnSync.Click += (s, e) => DoSync();
             btnAnalyze.Click += (s, e) => Analyze();
             btnUp.Click += (s, e) => DoForce(Act.Upload);
@@ -862,11 +869,14 @@ namespace RetroSync
             };
             Controls.Add(log);
 
-            Shown += (s, e) => Analyze();
+            Shown += (s, e) => { if (AutoAnalyzeOnShow) Analyze(); };
         }
 
         // ---- RetroSync 2.0: hooks used to embed this window in the nevern app (presentation only, no sync logic)
         public Action<string> LogHook;
+        public bool AutoAnalyzeOnShow = true;
+        public void HideSettingsButton() { if (btnSettings != null) btnSettings.Visible = false; }
+        public void ShowNotice(string title, string sub, Color col) { SetBanner(title, sub, col); }
         public bool IsBusy { get { return busy; } }
         public int ProgressValue { get { return bar.Value; } }
         public void StartAnalysis() { Analyze(); }

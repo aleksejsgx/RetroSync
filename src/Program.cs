@@ -8,9 +8,9 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("RetroSync")]
 [assembly: System.Reflection.AssemblyProduct("RetroSync")]
-[assembly: System.Reflection.AssemblyVersion("2.6.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.6.1.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.6.1")]
+[assembly: System.Reflection.AssemblyVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("3.0.0")]
 
 namespace RetroSync
 {
@@ -46,7 +46,7 @@ namespace RetroSync
 
     static class Program
     {
-        public const string Version = "2.6.1";
+        public const string Version = "3.0.0";
         // GitHub Sponsors button: prepared, switched off until the Sponsors profile is approved.
         public const bool SponsorsEnabled = false;
         public const string SponsorsUrl = "https://github.com/sponsors/aleksejsgx";

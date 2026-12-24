@@ -11,6 +11,9 @@ namespace RetroSync
 {
     class DolphinPage : Page
     {
+        readonly PathsPanel paths;
+        readonly DarkTextField fPc, fPs5;
+        readonly Toggle tGc, tWii, tCli;
         readonly Banner banner;
         readonly DarkButton analyze, apply, openPc;
         readonly ListView lv;
@@ -20,6 +23,17 @@ namespace RetroSync
 
         public DolphinPage(MainWindow w) : base(w, "dolphin", "GameCube / Wii \u00B7 Dolphin")
         {
+            paths = new PathsPanel();
+            fPc = paths.AddFolderRow("Dolphin User folder on PC", @"e.g. D:\Dolphin\User (portable) or %APPDATA%\Dolphin Emulator");
+            fPs5 = paths.AddTextRow("Porpoise User folder on PS5", "/data/porpoise/saves/User");
+            tGc = paths.AddToggleRow("Sync GameCube saves (GCI folder: GC/<region>/Card A)", true, "GameCube saves", "Compares and syncs GameCube .gci save files matched by game code.");
+            tWii = paths.AddToggleRow("Sync Wii save data (Wii/title/.../data)", false, "Wii saves", "Compares and syncs Wii title save folders under Wii/title/.../data.");
+            tCli = paths.AddToggleRow("Include Dolphin in the command-line preview (--dry-run)", false, "CLI preview", "Also checks Dolphin saves when running RetroSync from command line with --dry-run.");
+            paths.AddNote("Savestates are never synced: different Dolphin builds cannot load each other's states.");
+            paths.ExpandedChanged += () => { DoLayout(); Invalidate(); };
+            paths.SaveClicked += SavePaths;
+            Controls.Add(paths);
+
             analyze = new DarkButton(Lang.T("Analyze", "Analizza"), BtnKind.Normal, Ico.Search) { Height = 34 };
             analyze.Click += (s, e) => Analyze();
             apply = new DarkButton(Lang.T("Apply", "Applica"), BtnKind.Primary, Ico.Check) { Height = 34 };
@@ -33,6 +47,7 @@ namespace RetroSync
             lv.ItemChecked += (s, e) => { var it = e.Item.Tag as DolphinItem; if (it != null) { it.Selected = e.Item.Checked && it.Direction != Dir.None; } UpdateButtons(); };
             lv.HandleCreated += (s, e) => Theme.DarkScrollbars(lv);
             Controls.Add(analyze); Controls.Add(apply); Controls.Add(openPc); Controls.Add(banner); Controls.Add(lv);
+            LoadPaths();
             UpdateButtons();
         }
 
@@ -44,13 +59,64 @@ namespace RetroSync
             }
         }
 
+        void LoadPaths()
+        {
+            var d = S.Dolphin ?? new DolphinSettings();
+            fPc.Text = d.PcUserDir ?? "";
+            fPs5.Text = d.Ps5UserDir ?? "";
+            tGc.SetSilently(d.SyncGc);
+            tWii.SetSilently(d.SyncWii);
+            tCli.SetSilently(d.IncludeInSyncSave);
+            bool ok = Demo.On || (!string.IsNullOrEmpty(d.PcUserDir) && Directory.Exists(d.PcUserDir));
+            string pc = string.IsNullOrEmpty(d.PcUserDir) ? Lang.T("(not set)") : d.PcUserDir;
+            string ps = string.IsNullOrEmpty(d.Ps5UserDir) ? Lang.T("(not set)") : d.Ps5UserDir;
+            paths.SetSummary("PC: " + pc + "  ⇄  PS5: " + ps, !ok);
+        }
+
+        void SavePaths()
+        {
+            if (S.Dolphin == null) S.Dolphin = new DolphinSettings();
+            S.Dolphin.PcUserDir = fPc.Text.Trim().TrimEnd('\\');
+            S.Dolphin.Ps5UserDir = "/" + fPs5.Text.Trim().Replace('\\', '/').Trim('/');
+            S.Dolphin.SyncGc = tGc.Checked;
+            S.Dolphin.SyncWii = tWii.Checked;
+            S.Dolphin.IncludeInSyncSave = tCli.Checked;
+            if (!Demo.On) { try { SettingsStore.Save(S); W.Log("[Dolphin] Paths saved."); } catch (Exception ex) { DarkDialog.Info(FindForm(), "Settings", ex.Message, Ico.Warning, Theme.Warn); return; } }
+            LoadPaths();
+            bool ok = Demo.On || (!string.IsNullOrEmpty(S.Dolphin.PcUserDir) && Directory.Exists(S.Dolphin.PcUserDir));
+            if (ok) paths.SetExpanded(false);
+            W.SettingsSaved();
+            if (Visible && ok && W.CanAutoAnalyze) Analyze();
+        }
+
+        public override void Entered()
+        {
+            LoadPaths();
+            var d = S.Dolphin ?? new DolphinSettings();
+            bool pcOk = Demo.On || (!string.IsNullOrEmpty(d.PcUserDir) && Directory.Exists(d.PcUserDir));
+            if (!pcOk)
+            {
+                paths.SetExpanded(true);
+                banner.Set(BannerKind.Warn, Lang.T("Paths required"), Lang.T("Set the Dolphin User folder on the PC above and press Save."));
+                return;
+            }
+            if (plan == null && !W.Busy)
+            {
+                if (W.CanAutoAnalyze) Analyze();
+                else if (!Demo.On) banner.Set(BannerKind.Neutral, Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or press Analyze when ready."));
+            }
+        }
+
         protected override void DoLayout()
         {
-            analyze.Location = new Point(0, 0);
-            apply.Location = new Point(analyze.Right + 8, 0);
-            openPc.Location = new Point(Width - openPc.Width, 4);
-            banner.SetBounds(0, 44, Width, 58);
-            lv.SetBounds(0, 112, Width, Height - 112);
+            int ph = paths.PreferredHeight;
+            paths.SetBounds(0, 0, Width, ph);
+            int ty = ph + 10;
+            int barBottom = Ui.LayoutToolbar(0, ty, Width, 8, 6, new Control[] { analyze, apply }, new Control[] { openPc });
+            int by = barBottom + 10;
+            banner.SetBounds(0, by, Width, 54);
+            int ly = by + 64;
+            lv.SetBounds(0, ly, Width, Math.Max(80, Height - ly));
             int w = lv.ClientSize.Width;
             if (w > 600) { lv.Columns[0].Width = w - 110 - 300 - 140 - 140 - 4; }
         }
@@ -62,8 +128,13 @@ namespace RetroSync
         }
 
         public override void BusyChanged(bool busy) { UpdateButtons(); }
-        public override void DryRunChanged() { plan = null; lv.Items.Clear(); UpdateButtons(); W.HeaderChanged(); }
-        public override void SettingsChanged() { plan = null; if (lv != null) lv.Items.Clear(); }
+        public override void DryRunChanged()
+        {
+            W.HeaderChanged();
+            if (Visible && plan != null && !W.Busy && planDry != W.DryRun) { Analyze(); return; }
+            plan = null; lv.Items.Clear(); UpdateButtons();
+        }
+        public override void SettingsChanged() { plan = null; if (lv != null) lv.Items.Clear(); LoadPaths(); }
 
         public void Analyze()
         {

@@ -11,6 +11,8 @@ namespace RetroSync
 {
     class RetroArchPage : Page
     {
+        readonly PathsPanel paths;
+        readonly DarkTextField fPcRoot, fPsRoot, fPsApp;
         readonly Segmented seg;
         readonly SearchField search;
         readonly DarkButton hideBtn, moreBtn;
@@ -20,20 +22,30 @@ namespace RetroSync
         readonly DetailPane detail;
         readonly BottomBar bar;
         readonly Toggle dry2;
+        readonly HelpBadge dry2Help;
         readonly DarkButton cancel, apply;
         readonly ContextMenuStrip more;
 
         SyncEngine eng;
         SyncPlan plan;
         bool planDry;
-        SyncScope scope = SyncScope.All;
+        SyncScope scope = SyncScope.Saves;
         readonly Dictionary<SyncItem, Dir> proposed = new Dictionary<SyncItem, Dir>();
         public List<SyncItem> LastIssues = new List<SyncItem>();
 
         public RetroArchPage(MainWindow w) : base(w, "retroarch", "RetroArch")
         {
+            paths = new PathsPanel();
+            fPcRoot = paths.AddFolderRow("RetroArch folder on PC");
+            fPsRoot = paths.AddTextRow("RetroArch folder on PS5 (FTP)", "/data/homebrew/RetroArch");
+            fPsApp = paths.AddTextRow("PS5 app root (playlists)", "/app0", 0, "PS5 app root (playlists)", "Folder path as seen internally by RetroArch on the PS5 (usually /app0), used to rewrite playlist paths.");
+            paths.ExpandedChanged += () => { DoLayout(); Invalidate(); };
+            paths.SaveClicked += SavePaths;
+            Controls.Add(paths);
+
             seg = new Segmented();
             seg.Add("Sync saves", Ico.Save); seg.Add("Sync RetroArch", Ico.Gamepad); seg.Add("Sync all", Ico.Sync);
+            seg.SelectedIndex = 0;
             seg.ItemClicked += i => Analyze(i == 0 ? SyncScope.Saves : i == 1 ? SyncScope.Config : SyncScope.All);
             Controls.Add(seg);
             search = new SearchField { Width = 220, Height = 34 };
@@ -85,11 +97,13 @@ namespace RetroSync
             Controls.Add(bar);
             dry2 = new Toggle(Lang.T("Dry-run (preview only)", "Dry-run (solo simulazione)"), false);
             dry2.CheckedChanged += (s, e) => W.SetDryRun(dry2.Checked);
+            dry2Help = new HelpBadge("Dry-run", "Preview mode: analyzes and shows every planned change, without writing or deleting any file on the PC or PS5.") { BackColor = Theme.Content };
             cancel = new DarkButton(Lang.T("Cancel", "Annulla")) { Width = 96 };
             cancel.Click += (s, e) => CancelPlan();
             apply = new DarkButton(Lang.T("Apply", "Applica"), BtnKind.Primary, Ico.Check);
             apply.Click += (s, e) => Apply();
-            Controls.Add(dry2); Controls.Add(cancel); Controls.Add(apply);
+            Controls.Add(dry2); Controls.Add(dry2Help); Controls.Add(cancel); Controls.Add(apply);
+            LoadPaths();
             bar.SendToBack();
             SetIdle();
             UpdateButtons();
@@ -97,25 +111,74 @@ namespace RetroSync
 
         public override string Subtitle { get { return S.PcRetroArchRoot + "  \u21C4  " + S.Ps5RetroArchRoot; } }
 
+        void LoadPaths()
+        {
+            fPcRoot.Text = S.PcRetroArchRoot ?? "";
+            fPsRoot.Text = S.Ps5RetroArchRoot ?? "";
+            fPsApp.Text = S.Ps5AppRoot ?? "";
+            bool ok = Demo.On || (!string.IsNullOrEmpty(S.PcRetroArchRoot) && System.IO.Directory.Exists(S.PcRetroArchRoot));
+            string pc = string.IsNullOrEmpty(S.PcRetroArchRoot) ? Lang.T("(not set)") : S.PcRetroArchRoot;
+            string ps = string.IsNullOrEmpty(S.Ps5RetroArchRoot) ? Lang.T("(not set)") : S.Ps5RetroArchRoot;
+            paths.SetSummary("PC: " + pc + "  ⇄  PS5: " + ps, !ok);
+        }
+
+        void SavePaths()
+        {
+            S.PcRetroArchRoot = fPcRoot.Text.Trim().TrimEnd('\\');
+            S.Ps5RetroArchRoot = "/" + fPsRoot.Text.Trim().Replace('\\', '/').Trim('/');
+            S.Ps5AppRoot = "/" + fPsApp.Text.Trim().Replace('\\', '/').Trim('/');
+            if (!Demo.On) { try { SettingsStore.Save(S); W.Log("[RetroArch] Paths saved."); } catch (Exception ex) { DarkDialog.Info(FindForm(), "Settings", ex.Message, Ico.Warning, Theme.Warn); return; } }
+            LoadPaths();
+            bool ok = Demo.On || (!string.IsNullOrEmpty(S.PcRetroArchRoot) && System.IO.Directory.Exists(S.PcRetroArchRoot));
+            if (ok) paths.SetExpanded(false);
+            W.SettingsSaved();
+            if (Visible && ok && W.CanAutoAnalyze) Analyze(scope);
+        }
+
+        public override void Entered()
+        {
+            LoadPaths();
+            bool pcOk = Demo.On || (!string.IsNullOrEmpty(S.PcRetroArchRoot) && System.IO.Directory.Exists(S.PcRetroArchRoot));
+            if (!pcOk)
+            {
+                paths.SetExpanded(true);
+                banner.Set(BannerKind.Warn, Lang.T("Paths required"), Lang.T("Set the RetroArch folder on the PC above and press Save."));
+                return;
+            }
+            if (plan == null && !W.Busy)
+            {
+                if (W.CanAutoAnalyze) Analyze(scope);
+                else if (!Demo.On) banner.Set(BannerKind.Neutral, Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or pick a scope above when ready."));
+            }
+        }
+
         protected override void DoLayout()
         {
             int w = Width, h = Height;
-            seg.Location = new Point(0, 0);
-            moreBtn.Location = new Point(w - moreBtn.Width, 1);
-            hideBtn.Location = new Point(moreBtn.Left - 8 - hideBtn.Width, 1);
-            search.SetBounds(hideBtn.Left - 10 - 220, 1, 220, 34);
-            search.Visible = search.Left > seg.Right + 10;
-            banner.SetBounds(0, 48, w, 42);
-            int top = 102, bottom = h - 46;
+            int ph = paths.PreferredHeight;
+            paths.SetBounds(0, 0, w, ph);
+            int ty = ph + 10;
+            seg.Location = new Point(0, ty);
+            moreBtn.Location = new Point(w - moreBtn.Width, ty + 1);
+            hideBtn.Width = hideBtn.PreferredWidth;
+            hideBtn.Location = new Point(moreBtn.Left - 8 - hideBtn.Width, ty + 1);
+            int searchW = Math.Min(220, hideBtn.Left - seg.Right - 20);
+            search.Visible = searchW >= 120;
+            if (search.Visible) search.SetBounds(hideBtn.Left - 10 - searchW, ty + 1, searchW, 34);
+            int by = ty + 44;
+            banner.SetBounds(0, by, w, 42);
+            int top = by + 52, bottom = h - 46;
             int dw = 264;
-            gridCard.SetBounds(0, top, w - dw - 14, bottom - top);
+            gridCard.SetBounds(0, top, w - dw - 14, Math.Max(80, bottom - top));
             grid.SetBounds(1, 1, gridCard.Width - 2, gridCard.Height - 2);
-            detail.SetBounds(w - dw, top, dw, bottom - top);
+            detail.SetBounds(w - dw, top, dw, Math.Max(80, bottom - top));
             bar.SetBounds(0, h - 36, w, 36);
             apply.Width = Math.Max(150, apply.PreferredWidth);
             apply.Location = new Point(w - apply.Width, h - 34);
+            cancel.Width = Math.Max(88, cancel.PreferredWidth);
             cancel.Location = new Point(apply.Left - 10 - cancel.Width, h - 34);
-            dry2.Location = new Point(cancel.Left - 22 - dry2.Width, h - 30);
+            dry2Help.Location = new Point(cancel.Left - 14 - dry2Help.Width, h - 27);
+            dry2.Location = new Point(dry2Help.Left - 6 - dry2.Width, h - 30);
             bar.ReservedRight = w - dry2.Left + 10;
         }
 
@@ -124,14 +187,18 @@ namespace RetroSync
             dry2.SetSilently(W.DryRun);
             if (plan != null && !W.Busy && planDry != W.DryRun)
             {
-                W.Log(W.DryRun ? "Dry-run on: re-analysing in preview only." : "Dry-run off: re-analysing so changes can be applied.");
-                Analyze(scope);
+                if (Visible)
+                {
+                    W.Log(W.DryRun ? "Dry-run on: re-analysing in preview only." : "Dry-run off: re-analysing so changes can be applied.");
+                    Analyze(scope);
+                }
+                else { plan = null; }
             }
             UpdateButtons();
         }
 
         public override void BusyChanged(bool busy) { seg.Enabled = !busy; dry2.Enabled = !busy; moreBtn.Enabled = !busy; UpdateButtons(); }
-        public override void SettingsChanged() { W.HeaderChanged(); }
+        public override void SettingsChanged() { LoadPaths(); W.HeaderChanged(); }
 
         // ------------------------------------------------------------------ analysis (v1: MainForm.StartSync)
         public void Analyze(SyncScope sc)
