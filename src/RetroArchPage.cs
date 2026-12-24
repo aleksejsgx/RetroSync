@@ -147,8 +147,8 @@ namespace RetroSync
             }
             if (plan == null && !W.Busy)
             {
-                if (W.CanAutoAnalyze) Analyze(scope);
-                else if (!Demo.On) banner.Set(BannerKind.Neutral, Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or pick a scope above when ready."));
+                if (W.CanAutoAnalyze || (Demo.SimulatePs5 && plan == null)) Analyze(scope);
+                else if (!Demo.Sample) banner.Set(BannerKind.Neutral, Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or pick a scope above when ready."));
             }
         }
 
@@ -204,7 +204,7 @@ namespace RetroSync
         public void Analyze(SyncScope sc)
         {
             if (W.Busy) return;
-            if (Demo.On) { Demo.FillRetroArch(this, sc); return; }
+            if (Demo.Sample) { Demo.FillRetroArch(this, sc); return; }
             DisposeEngine();
             scope = sc;
             seg.SelectedIndex = sc == SyncScope.Saves ? 0 : sc == SyncScope.Config ? 1 : 2;
@@ -421,7 +421,7 @@ namespace RetroSync
         void Apply()
         {
             if (plan == null || planDry || W.Busy) return;
-            if (Demo.On) { DarkDialog.Info(FindForm(), "Demo", "Demo mode does not write anything."); return; }
+            if (Demo.Sample) { DarkDialog.Info(FindForm(), Demo.NoticeTitle, Demo.NoticeText("Demo mode does not write anything.")); return; }
             int toPs5 = ToPs5, toPc = ToPc;
             if (SyncEngine.PcRetroArchRunning())
             {
@@ -478,7 +478,7 @@ namespace RetroSync
         void StartBaseline()
         {
             if (W.Busy) return;
-            if (Demo.On) { DarkDialog.Info(FindForm(), "Demo", "Demo mode does not write anything."); return; }
+            if (Demo.Sample) { DarkDialog.Info(FindForm(), Demo.NoticeTitle, Demo.NoticeText("Demo mode does not write anything.")); return; }
             if (DarkDialog.Ask(FindForm(), "Mark current state as aligned", "I will record the current PC and PS5 state as aligned.\n\nFrom now on only changes after this moment are proposed; " +
                 "current differences (e.g. a different xmb_theme) stay as they are.\nFiles present on only one side are not recorded and stay proposed.\n\nNo RetroArch file is modified. Continue?",
                 "Continue", "Cancel", Ico.Check) != DialogResult.OK) return;

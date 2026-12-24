@@ -388,9 +388,26 @@ namespace RetroSync
             icons = new ImageList { ImageSize = new Size(32, 32), ColorDepth = ColorDepth.Depth32Bit };
             entries = new ListView { View = View.Details, FullRowSelect = true, HeaderStyle = ColumnHeaderStyle.None, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.F13, HideSelection = false, MultiSelect = false, SmallImageList = icons };
             entries.Columns.Add("", 240);
-            entries.SelectedIndexChanged += (s, e) => { plan = null; slots.Items.Clear(); UpdateButtons(); var r = Current; if (r != null) { if (Demo.On || W.CanAutoAnalyze) ListSlots(); else banner.Set(BannerKind.Neutral, r.Name, Lang.T("PS5 not online — start FTP or press Refresh slots when ready.")); } };
+            entries.SelectedIndexChanged += (s, e) => { plan = null; slots.Items.Clear(); UpdateButtons(); var r = Current; if (r != null) { if (Demo.Sample || W.CanAutoAnalyze) ListSlots(); else banner.Set(BannerKind.Neutral, r.Name, Lang.T("PS5 not online — start FTP or press Refresh slots when ready.")); } };
             entries.DoubleClick += (s, e) => Edit();
             entries.HandleCreated += (s, e) => Theme.DarkScrollbars(entries);
+            // Dark owner-draw: on Linux/Mono the default selected row is painted white and hides the name.
+            entries.OwnerDraw = true;
+            entries.DrawColumnHeader += (s, e) => e.DrawDefault = true;
+            entries.DrawItem += (s, e) => { };
+            entries.DrawSubItem += (s, e) =>
+            {
+                using (var b = new SolidBrush(e.Item.Selected ? Theme.Selection : Theme.Card)) e.Graphics.FillRectangle(b, e.Bounds);
+                int x = e.Bounds.X + 4;
+                if (entries.SmallImageList != null && e.Item.ImageIndex >= 0 && e.Item.ImageIndex < entries.SmallImageList.Images.Count)
+                {
+                    int ih = entries.SmallImageList.ImageSize.Height;
+                    entries.SmallImageList.Draw(e.Graphics, x, e.Bounds.Y + Math.Max(0, (e.Bounds.Height - ih) / 2), e.Item.ImageIndex);
+                    x += entries.SmallImageList.ImageSize.Width + 6;
+                }
+                TextRenderer.DrawText(e.Graphics, e.SubItem.Text, entries.Font, new Rectangle(x, e.Bounds.Y, Math.Max(10, e.Bounds.Right - x - 2), e.Bounds.Height), e.Item.ForeColor,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            };
             slots = new ListView { View = View.Details, CheckBoxes = true, FullRowSelect = true, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.F125, HideSelection = false };
             slots.Columns.Add(Lang.T("Label"), 240); slots.Columns.Add(Lang.T("Slot"), 220); slots.Columns.Add("PS5", 140); slots.Columns.Add("PC", 140); slots.Columns.Add(Lang.T("Sync"), 260);
             slots.DoubleClick += (s, e) => Rename();
@@ -461,7 +478,7 @@ namespace RetroSync
             if (entries.Items.Count > 0 && plan == null)
             {
                 if (entries.SelectedItems.Count == 0) entries.Items[0].Selected = true;
-                else if (Demo.On || W.CanAutoAnalyze) ListSlots();
+                else if (Demo.Sample || W.CanAutoAnalyze) ListSlots();
                 else banner.Set(BannerKind.Neutral, Current != null ? Current.Name : "Recomp", Lang.T("PS5 not online — start FTP or press Refresh slots when ready."));
             }
         }
@@ -539,7 +556,7 @@ namespace RetroSync
         void Run(bool sync)
         {
             var r = Current; if (r == null || W.Busy) return;
-            if (Demo.On)
+            if (Demo.Sample)
             {
                 prov = new RecompProvider(r); plan = Demo.RecompPlan(r, sync); planIsSync = sync; planDry = W.DryRun; FillSlots();
                 if (sync)
@@ -607,6 +624,7 @@ namespace RetroSync
         void Backup(bool whole)
         {
             var r = Current; if (r == null || W.Busy) return;
+            if (Demo.SimulatePs5) { DarkDialog.Info(FindForm(), Demo.NoticeTitle, Demo.NoticeText("Demo mode does not write anything.")); return; }
             if (plan == null || planIsSync) { ListSlots(); banner.Set(BannerKind.Info, "Slots refreshed", "Check the slots to back up, then press the button again."); return; }
             var chosen = whole ? plan.Units.Where(u => !u.Skip).ToList() : slots.CheckedItems.Cast<ListViewItem>().Select(li => li.Tag as SlotUnit).Where(u => u != null && !u.Skip).ToList();
             if (chosen.Count == 0 && !whole) return;
@@ -637,7 +655,9 @@ namespace RetroSync
         void ApplySync()
         {
             var r = Current;
-            if (r == null || plan == null || !planIsSync || planDry || W.Busy || eng == null) return;
+            if (r == null || plan == null || !planIsSync || planDry || W.Busy) return;
+            if (Demo.SimulatePs5) { DarkDialog.Info(FindForm(), Demo.NoticeTitle, Demo.NoticeText("Demo mode does not write anything.")); return; }
+            if (eng == null) return;
             int a = plan.ToPs5, b = plan.ToPc;
             if (DarkDialog.Ask(FindForm(), Lang.T("Confirm sync"),
                 Lang.F("About to write {0} save(s) to the PS5 and {1} to the PC.", a, b) + "\n\n" + Lang.T("Every overwritten file is first copied to:") + "\n" + Path.Combine(S.BackupRoot, prov.Id) +

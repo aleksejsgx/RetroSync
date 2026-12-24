@@ -43,6 +43,7 @@ namespace RetroSync
             banner = new Banner();
             banner.Set(BannerKind.Neutral, "Dolphin \u21C4 Porpoise", "Press Analyze to compare GameCube GCI saves" + (S.Dolphin.SyncWii ? " and Wii title data" : "") + ". Nothing is written until you press Apply.");
             lv = new ListView { View = View.Details, CheckBoxes = true, FullRowSelect = true, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.F125, HideSelection = false };
+            DarkList.Style(lv, true, Theme.F125);
             lv.Columns.Add(Lang.T("Save"), 430); lv.Columns.Add(Lang.T("Action"), 110); lv.Columns.Add(Lang.T("Reason"), 300); lv.Columns.Add(Lang.T("PC"), 140); lv.Columns.Add(Lang.T("PS5"), 140);
             lv.ItemChecked += (s, e) => { var it = e.Item.Tag as DolphinItem; if (it != null) { it.Selected = e.Item.Checked && it.Direction != Dir.None; } UpdateButtons(); };
             lv.HandleCreated += (s, e) => Theme.DarkScrollbars(lv);
@@ -102,8 +103,8 @@ namespace RetroSync
             }
             if (plan == null && !W.Busy)
             {
-                if (W.CanAutoAnalyze) Analyze();
-                else if (!Demo.On) banner.Set(BannerKind.Neutral, Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or press Analyze when ready."));
+                if (W.CanAutoAnalyze || Demo.SimulatePs5) Analyze();
+                else if (!Demo.Sample) banner.Set(BannerKind.Neutral, Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or press Analyze when ready."));
             }
         }
 
@@ -140,6 +141,15 @@ namespace RetroSync
         {
             if (W.Busy) return;
             if (Demo.On) { banner.Set(BannerKind.Info, "Demo", "Demo mode does not read anything."); return; }
+            if (Demo.SimulatePs5)
+            {
+                plan = Demo.DolphinPlan(); planDry = W.DryRun; Fill();
+                int sact = plan.ToPs5 + plan.ToPc;
+                banner.Set(BannerKind.Info, Lang.T("Simulation") + " \u00B7 " + (planDry ? Lang.T("Preview:") + " " : "") + sact + " save(s) to sync",
+                    plan.ToPs5 + " to the PS5, " + plan.ToPc + " to the PC, " + plan.Items.Count(i => i.Identical) + " identical \u00B7 " + Lang.T("sample data, nothing is read or written"));
+                W.SetNavCount("dolphin", sact); UpdateButtons();
+                return;
+            }
             if (eng != null) { eng.Dispose(); eng = null; }
             plan = null; lv.Items.Clear();
             bool dry = W.DryRun; planDry = dry;
@@ -191,7 +201,9 @@ namespace RetroSync
 
         void Apply()
         {
-            if (plan == null || planDry || W.Busy || eng == null) return;
+            if (plan == null || planDry || W.Busy) return;
+            if (Demo.SimulatePs5) { DarkDialog.Info(FindForm(), Demo.NoticeTitle, Demo.NoticeText("Demo mode does not write anything.")); return; }
+            if (eng == null) return;
             int a = plan.ToPs5, b = plan.ToPc;
             if (DarkDialog.Ask(FindForm(), "Confirm Dolphin sync",
                 "About to write " + a + " save(s) to the PS5 and " + b + " to the PC.\n\nEvery overwritten file is first copied to:\n" + Path.Combine(S.BackupRoot, "Dolphin") +

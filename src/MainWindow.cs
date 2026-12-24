@@ -135,7 +135,8 @@ namespace RetroSync
             Shown += (s, e) =>
             {
                 if (Demo.On) { Demo.Apply(this); }
-                else
+                if (Demo.UpdatePreview) ShowDemoUpdate();
+                if (!Demo.On)
                 {
                     RefreshStatus(true);
                     if (Settings.Ui.StatusPollSeconds > 0) pollTimer.Start();
@@ -174,6 +175,7 @@ namespace RetroSync
             };
             UpdateChips();
             Navigate(startPage == "wake" || (startPage != null && startPage.StartsWith("settings:")) ? "settings" : startPage ?? "dashboard");
+            if (startPage == "settings:debug") Shown += (s, e) => BeginInvoke(new Action(() => ((SettingsPage)pages["settings"]).ExpandDebug()));
             if (startPage != null && startPage.StartsWith("settings:") && Demo.On) { var card = startPage.Substring(9); Shown += (s, e) => BeginInvoke(new Action(() => ((SettingsPage)pages["settings"]).ScrollToCard(card))); }
             if (startPage == "wakebusy" && Demo.On) Shown += (s, e) => BeginInvoke(new Action(() => { Navigate("dashboard"); ShowWake(BannerKind.Busy, "Wake PS5", "signal sent to " + Settings.FtpHost + " \u00B7 waiting for the FTP server (14 s of " + Settings.Wake.WaitSeconds + " s)\u2026", 8); }));
             if (startPage == "wake") Shown += (s, e) => BeginInvoke(new Action(() => ((SettingsPage)pages["settings"]).ScrollToWake()));
@@ -255,7 +257,7 @@ namespace RetroSync
 
         public void CheckForUpdates(bool manual, Action<string> report = null)
         {
-            if (Demo.On || updateChecking) return;
+            if (Demo.On || Demo.UpdatePreview || updateChecking) return;
             if (!manual)
             {
                 if (!Settings.Ui.CheckForUpdates) return;
@@ -295,6 +297,61 @@ namespace RetroSync
             }, System.Threading.Tasks.TaskScheduler.FromCurrentSynchronizationContext());
         }
 
+        public bool SimulatedUpdateShown { get { return pendingUpdate != null && updateBtn.Visible && Demo.UpdatePreview; } }
+
+        // Debug option "Simulate available update": on shows the badge for the simulated release, off clears it.
+        public void SetSimulatedUpdate(bool on)
+        {
+            Demo.UpdatePreview = on;
+            if (on) { ShowDemoUpdate(); return; }
+            pendingUpdate = null;
+            updateBtn.Visible = false;
+            host.LayoutChildren();
+            host.Invalidate();
+            Log("Preview: simulated update cleared.");
+        }
+
+        // Debug option "Simulate PS5 online": the UI reports the PS5 as online and every PS5 action uses sample data
+        // without contacting the PS5 or writing files. Off restores the real status detection immediately.
+        public void SetSimulatedPs5(bool on)
+        {
+            if (Demo.SimulatePs5 == on) return;
+            Demo.SimulatePs5 = on;
+            if (on)
+            {
+                Status = new Ps5State
+                {
+                    Power = Ps5Power.FtpOnline, LatencyMs = 4,
+                    Ddp = new DdpStatus { Code = 200, StatusText = "Ok", HostName = "PS5", SystemVersion = "" }
+                };
+                Log(Lang.T("Simulation") + ": PS5 shown as online (sample data, nothing is read from or written to the PS5 or your files).");
+                ApplyStatus();
+            }
+            else
+            {
+                Status = new Ps5State { Power = Ps5Power.Unknown };
+                Log("Simulation off: real PS5 status detection restored.");
+                ApplyStatus();
+                RefreshStatus(true);
+            }
+            foreach (var p in pages.Values) p.SettingsChanged();
+            if (CurrentPage != null) CurrentPage.Entered();
+        }
+
+        // --demo-update: show the badge for a simulated release right at startup (the dialog opens when the badge is clicked).
+        void ShowDemoUpdate()
+        {
+            var r = UpdateCheck.DemoRelease();
+            pendingUpdate = r;
+            updateBtn.Text = Lang.F("Update {0}", r.Tag);
+            updateBtn.Width = updateBtn.PreferredWidth;
+            updateBtn.Visible = true;
+            host.LayoutChildren();
+            host.Invalidate();
+            Log("Preview (--demo-update): simulated release " + r.Tag + "; nothing is downloaded or installed.");
+            if (Demo.OpenUpdateDialog) BeginInvoke(new Action(() => ShowUpdateDialog(r)));
+        }
+
         public void ShowUpdateDialog(UpdateInfo r)
         {
             using (var d = new UpdateDialog(r))
@@ -302,8 +359,11 @@ namespace RetroSync
                 d.ShowDialog(this);
                 if (d.SkipRequested)
                 {
-                    Settings.Ui.SkippedVersion = r.Tag;
-                    try { SettingsStore.Save(Settings); } catch { }
+                    if (!Demo.UpdatePreview && !Demo.On)
+                    {
+                        Settings.Ui.SkippedVersion = r.Tag;
+                        try { SettingsStore.Save(Settings); } catch { }
+                    }
                     updateBtn.Visible = false;
                     host.LayoutChildren();
                 }
@@ -550,7 +610,7 @@ namespace RetroSync
 
         void StartKeepAwake()
         {
-            if (Demo.On || awake != null) return;
+            if (Demo.Sample || awake != null) return;
             if (Settings.Wake == null || !Settings.Wake.KeepAwakeDuringJobs) return;
             // Only once the console answers FTP (during wake itself the loader is not up yet).
             int ms; if (!Ps5Probe.FtpAnswers(Settings.FtpHost, Settings.FtpPort, 800, out ms) && Status.Power != Ps5Power.FtpOnline) return;
@@ -630,7 +690,7 @@ namespace RetroSync
             Task.Factory.StartNew(() => Ps5Probe.Check(s, s.Wake.UseDiscovery)).ContinueWith(t =>
             {
                 polling = false;
-                if (t.IsFaulted) return;
+                if (t.IsFaulted || Demo.SimulatePs5) return;   // a simulated "PS5 online" is showing: ignore the real result
                 var old = Status.Power;
                 Status = t.Result;
                 if (old != Status.Power && old != Ps5Power.Unknown) Log("Stato PS5: " + PowerText(Status.Power));
@@ -691,7 +751,7 @@ namespace RetroSync
                 { Navigate("settings"); ((SettingsPage)pages["settings"]).ScrollToWake(); }
                 return;
             }
-            if (Demo.On) { DarkDialog.Info(this, "Demo", "Demo mode does not send anything."); return; }
+            if (Demo.Sample) { DarkDialog.Info(this, Demo.NoticeTitle, Demo.NoticeText("Demo mode does not send anything.")); return; }
             string after = thenSync ? (Settings.Wake.AfterWake ?? "all") : "none";
             wakeCancelRequested = false;
             wakeRunning = true;
@@ -779,7 +839,7 @@ namespace RetroSync
         public void Rest()
         {
             if (Busy) return;
-            if (Demo.On) { DarkDialog.Info(this, "Demo", "Demo mode does not send anything."); return; }
+            if (Demo.Sample) { DarkDialog.Info(this, Demo.NoticeTitle, Demo.NoticeText("Demo mode does not send anything.")); return; }
             string restEn =
                 "RetroSync sends the PS5 (" + Settings.FtpHost + ", console agent on port " + AgentClient.PortOf(Settings) + ", or the ELF loader on port " + PairHelper.LoaderPort + ") a command that puts it into rest mode.\n\n" +
                 "Save open games first: the current game is suspended or closed as with PS button \u203A Power \u203A Rest Mode.\n\n" +

@@ -122,7 +122,7 @@ namespace RetroSync
         public override void Entered()
         {
             LoadPaths();
-            if (Demo.On) { if (plan == null) Analyze(); return; }
+            if (Demo.Sample) { if (plan == null) Analyze(); return; }
             var p = pcFolder(S);
             bool pcOk = !string.IsNullOrEmpty(p) && Directory.Exists(p);
             if (!pcOk)
@@ -133,7 +133,7 @@ namespace RetroSync
             }
             if (plan == null && !W.Busy)
             {
-                if (W.CanAutoAnalyze) Analyze();
+                if (W.CanAutoAnalyze || Demo.SimulatePs5) Analyze();
                 else banner.Set(BannerKind.Neutral, Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or press Analyze when ready."));
             }
         }
@@ -176,7 +176,7 @@ namespace RetroSync
         public void Analyze()
         {
             if (W.Busy) return;
-            if (Demo.On)
+            if (Demo.Sample)
             {
                 plan = Demo.SlotPlan(pageKey); planDry = W.DryRun; Fill();
                 int dact = plan.ToPs5 + plan.ToPc;
@@ -241,7 +241,9 @@ namespace RetroSync
 
         void Apply()
         {
-            if (plan == null || planDry || W.Busy || eng == null) return;
+            if (plan == null || planDry || W.Busy) return;
+            if (Demo.SimulatePs5) { DarkDialog.Info(FindForm(), Demo.NoticeTitle, Demo.NoticeText("Demo mode does not write anything.")); return; }
+            if (eng == null) return;
             int a = plan.ToPs5, b = plan.ToPc;
             string bkDir = Path.Combine(S.BackupRoot, make(S).Id);
             if (DarkDialog.Ask(FindForm(), Lang.T("Confirm sync"),

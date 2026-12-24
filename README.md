@@ -2,7 +2,7 @@
 
 Sync emulator saves and config between a Windows PC and a jailbroken PS5. Supports RetroArch, PS2 memory cards, GameCube / Wii (Dolphin), and — new in 2.6.1, marked beta — Switch (Eden ⇄ ProsperoEden), Xbox 360 (Xenia ⇄ PS5X360) and recomp / homebrew games. Also mirrors PS5 folders for backup, and can wake the console from rest mode (and put it back) over the network.
 
-![Dashboard](docs/screenshots/1-dashboard.png)
+![Dashboard](docs/screenshots/1-dashboard.webp)
 
 ## Features
 
@@ -52,15 +52,15 @@ Eden, Xbox 360 and Recomp are beta: confirm the Analyze preview before applying 
 
 ## Screenshots
 
-English UI, dark theme, RetroSync 2.6.1 (sample data).
+English UI, dark theme, RetroSync 3.0.0 (sample data).
 
 | Dashboard | RetroArch | PS2 | Switch · Eden (beta) | Xbox 360 (beta) |
 |---|---|---|---|---|
-| ![Dashboard](docs/screenshots/1-dashboard.png) | ![RetroArch](docs/screenshots/2-retroarch.png) | ![PS2](docs/screenshots/3-ps2.png) | ![Switch Eden](docs/screenshots/4-switch-eden.png) | ![Xbox 360](docs/screenshots/5-xbox360.png) |
+| ![Dashboard](docs/screenshots/1-dashboard.webp) | ![RetroArch](docs/screenshots/2-retroarch.webp) | ![PS2](docs/screenshots/3-ps2.webp) | ![Switch Eden](docs/screenshots/4-switch-eden.webp) | ![Xbox 360](docs/screenshots/5-xbox360.webp) |
 
-| Recomp (beta) | Backup | Settings · Switch / Xbox 360 | Settings · updates | Remote power-on |
+| Recomp (beta) | Backup | RetroArch · Paths panel | Settings · updates | Remote power-on |
 |---|---|---|---|---|
-| ![Recomp](docs/screenshots/6-recomp.png) | ![Backup](docs/screenshots/7-backup.png) | ![Settings Switch Xbox](docs/screenshots/8-settings-switch-xbox.png) | ![Settings updates](docs/screenshots/9-settings-updates.png) | ![Wake](docs/screenshots/10-settings-wake.png) |
+| ![Recomp](docs/screenshots/6-recomp.webp) | ![Backup](docs/screenshots/7-backup.webp) | ![RetroArch Paths panel](docs/screenshots/8-retroarch-paths.webp) | ![Settings updates](docs/screenshots/9-settings-updates.webp) | ![Wake](docs/screenshots/10-settings-wake.webp) |
 
 ## Requirements
 

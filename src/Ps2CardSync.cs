@@ -1043,6 +1043,7 @@ namespace RetroSync
         void Analyze()
         {
             if (busy) return;
+            if (Demo.SimulatePs5 && !Demo.On) { Demo.FillPs2(this); return; }
             plan = null;
             SetBanner("Checking\u2026", "Connecting to the PS5 and reading both cards", Muted);
             Run(() =>
@@ -1073,6 +1074,7 @@ namespace RetroSync
         void DoSync()
         {
             if (busy || plan == null || readOnly) return;
+            if (Demo.SimulatePs5) { DarkDialog.Info(this, Demo.NoticeTitle, Demo.NoticeText("Demo mode does not write anything.")); return; }
             if (!CheckEmulator()) return;
             if (plan.Action == Act.Merge) { DoMerge(); return; }
             Act a = plan.Action;
@@ -1172,6 +1174,7 @@ namespace RetroSync
         void DoForce(Act a)
         {
             if (busy || readOnly) return;
+            if (Demo.SimulatePs5) { DarkDialog.Info(this, Demo.NoticeTitle, Demo.NoticeText("Demo mode does not write anything.")); return; }
             if (!CheckEmulator()) return;
             string msg = a == Act.Upload
                 ? "Overwrite the PS5 card with the PC one (the old one is archived). Continue?"

@@ -34,6 +34,40 @@ namespace RetroSync
 
     static class UpdateCheck
     {
+        // --demo-update: a simulated release, never fetched from GitHub and never downloaded.
+        public static UpdateInfo DemoRelease()
+        {
+            bool it = Lang.IsIt;
+            var r = new UpdateInfo
+            {
+                Tag = "v3.1.0",
+                Name = "RetroSync 3.1.0",
+                Url = ReleasesPage,
+                Newer = true,
+                Notes = it
+                    ? "RetroSync 3.1.0 (anteprima)\n\n" +
+                      "Novità\n" +
+                      "• Sincronizzazione più veloce dei salvataggi su connessioni Wi-Fi lente.\n" +
+                      "• Nuovo filtro per cercare i giochi nella pagina Recomp.\n" +
+                      "• Backup: riepilogo dei file copiati al termine del mirror PS5.\n\n" +
+                      "Correzioni\n" +
+                      "• Risolto un errore quando la cartella dei backup non è raggiungibile.\n" +
+                      "• Migliorata la traduzione francese e spagnola di alcune etichette.\n\n" +
+                      "Le impostazioni e la cronologia vengono mantenute durante l'aggiornamento."
+                    : "RetroSync 3.1.0 (preview)\n\n" +
+                      "What's new\n" +
+                      "• Faster save sync on slow Wi-Fi connections.\n" +
+                      "• New search filter for games on the Recomp page.\n" +
+                      "• Backup: summary of copied files when the PS5 mirror finishes.\n\n" +
+                      "Fixes\n" +
+                      "• Fixed an error when the backup folder is not reachable.\n" +
+                      "• Improved the French and Spanish translation of some labels.\n\n" +
+                      "Your settings and history are kept when you update.",
+                Asset = new UpdateAsset { Name = "RetroSync-3.1.0-win-x64-portable.zip", Url = "", Size = 1183744 },
+                Sha256SumsUrl = "demo",
+            };
+            return r;
+        }
         public const string Repo = "aleksejsgx/RetroSync";
         public static string ReleasesPage { get { return "https://github.com/" + Repo + "/releases"; } }
         static string Api { get { return "https://api.github.com/repos/" + Repo + "/releases/latest"; } }
@@ -332,7 +366,7 @@ namespace RetroSync
 
             webBtn = new DarkButton(Lang.T("Release page"), BtnKind.Ghost, Ico.Link, true) { BackColor = Theme.Content };
             webBtn.Location = new Point(16, 16);
-            webBtn.Click += (s, e) => { try { Process.Start(info.Url); } catch { } };
+            webBtn.Click += (s, e) => { if (Demo.UpdatePreview) { statusLbl.Text = Lang.T("Preview mode: the release page is not opened."); return; } try { Process.Start(info.Url); } catch { } };
             footer.Controls.Add(webBtn);
 
             laterBtn = new DarkButton(Lang.T("Later")) { BackColor = Theme.Content };
@@ -342,7 +376,7 @@ namespace RetroSync
             skipBtn.Click += (s, e) => { SkipRequested = true; DialogResult = DialogResult.No; Close(); };
 
             string primaryText = info.Asset == null ? Lang.T("Open download page")
-                : Theme.IsWindows ? Lang.T("Download and install")
+                : (Theme.IsWindows || Demo.UpdatePreview) ? Lang.T("Download and install")
                 : Lang.T("Download archive");
             installBtn = new DarkButton(primaryText, BtnKind.Primary, Ico.Download) { BackColor = Theme.Content };
             installBtn.Click += (s, e) => StartDownload();
@@ -358,9 +392,43 @@ namespace RetroSync
             }
         }
 
+        // --demo-update: animated progress only; no network access and no file is created, replaced or launched.
+        void SimulateDownload()
+        {
+            busy = true; cancelReq = false;
+            installBtn.Enabled = false; skipBtn.Enabled = false;
+            laterBtn.Text = Lang.T("Cancel"); laterBtn.Width = Math.Max(90, laterBtn.PreferredWidth);
+            bar.Visible = true; bar.Value = 0;
+            statusLbl.ForeColor = Theme.TextSoft;
+            statusLbl.Text = Lang.T("Starting download…");
+            long total = info.Asset != null && info.Asset.Size > 0 ? info.Asset.Size : 1183744;
+            int pct = 0;
+            var t = new Timer { Interval = 90 };
+            t.Tick += (s, e) =>
+            {
+                if (cancelReq) { t.Stop(); t.Dispose(); busy = false; statusLbl.Text = Lang.T("Download cancelled."); installBtn.Enabled = true; skipBtn.Enabled = true; laterBtn.Text = Lang.T("Later"); laterBtn.Width = Math.Max(90, laterBtn.PreferredWidth); return; }
+                pct = Math.Min(100, pct + 4);
+                bar.Value = pct;
+                statusLbl.Text = pct < 92
+                    ? Lang.F("Preview: simulated download… {0} / {1}", Util.Size(total * pct / 100), Util.Size(total))
+                    : Lang.T("Preview: verifying SHA-256 checksum…");
+                if (pct >= 100)
+                {
+                    t.Stop(); t.Dispose(); busy = false;
+                    bar.Value = 100;
+                    statusLbl.ForeColor = Theme.Ok;
+                    statusLbl.Text = Lang.T("Preview mode: download and installation simulated. No file was downloaded, changed or installed.");
+                    installBtn.Enabled = true; skipBtn.Enabled = true;
+                    laterBtn.Text = Lang.T("Close"); laterBtn.Width = Math.Max(90, laterBtn.PreferredWidth);
+                }
+            };
+            t.Start();
+        }
+
         void StartDownload()
         {
             if (busy) return;
+            if (Demo.UpdatePreview) { SimulateDownload(); return; }
             if (info.Asset == null)
             {
                 try { Process.Start(info.Url); } catch { }

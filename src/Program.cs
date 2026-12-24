@@ -72,6 +72,8 @@ namespace RetroSync
             Application.SetCompatibleTextRenderingDefault(false);
             // --demo: sample data for screenshots, nothing is read from or written to the PS5/RetroArch
             Demo.On = a.Contains("--demo");
+            Demo.UpdatePreview = a.Contains("--demo-update") || a.Contains("--demo-update-dialog");
+            Demo.OpenUpdateDialog = a.Contains("--demo-update-dialog");   // preview of the update badge/dialog, never downloads or writes anything
             if (Demo.On) { System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture; System.Threading.Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture; }
             MainWindow.StartHidden = (a.Contains("--minimized") || a.Contains("--tray")) && !Demo.On;
             int li = a.IndexOf("--lang");
@@ -82,14 +84,14 @@ namespace RetroSync
             bool created;
             using (var mutex = new System.Threading.Mutex(true, "Local\\RetroSync-SingleInstance", out created))
             {
-                if (!created && !Demo.On)
+                if (!created && !Demo.On && !Demo.UpdatePreview)
                 {
                     // let the running instance take the foreground, then ask it to show its window (also when it sits in the tray)
                     try { AllowSetForegroundWindow(-1); } catch { }
                     try { using (var ev = System.Threading.EventWaitHandle.OpenExisting("Local\\RetroSync-ShowWindow")) ev.Set(); } catch { }
                     return 0;
                 }
-                MainWindow.ShowSignal = Demo.On ? null : new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\RetroSync-ShowWindow");
+                MainWindow.ShowSignal = (Demo.On || Demo.UpdatePreview) ? null : new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\RetroSync-ShowWindow");
                 Application.Run(new MainWindow(page));
                 if (MainWindow.ShowSignal != null) { MainWindow.ShowSignal.Close(); MainWindow.ShowSignal = null; }
                 if (created) try { mutex.ReleaseMutex(); } catch { }
@@ -194,6 +196,8 @@ namespace RetroSync
                 Out("  Start hidden in the notification area (used by \u201CStart with Windows\u201D).");
                 Out("RetroSync.exe --demo [--page dashboard|retroarch|ps2|backup|settings|log]");
                 Out("  Sample UI data for screenshots: nothing is read from or written anywhere.");
+                Out("RetroSync.exe --demo-update [--demo] [--lang it]");
+                Out("  Preview of the update badge and dialog with a simulated release (3.1.0); nothing is downloaded or installed.");
                 return 0;
             }
             if (a.Contains("--wake"))

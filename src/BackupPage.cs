@@ -174,7 +174,7 @@ namespace RetroSync
         public void StartMirror()
         {
             if (W.Busy) return;
-            if (Demo.On) { DarkDialog.Info(FindForm(), "Demo", "Demo mode does not copy anything."); return; }
+            if (Demo.Sample) { DarkDialog.Info(FindForm(), Demo.NoticeTitle, Demo.NoticeText("Demo mode does not copy anything.")); return; }
             var s = S;
             if (DarkDialog.Ask(FindForm(), "PS5 backup", "Copy the PS5 RetroArch folder to the PC (new or changed files only):\n\n" +
                 "ftp://" + s.FtpHost + ":" + s.FtpPort + s.MirrorRemoteRoot + "\n\u2192 " + s.MirrorLocalRoot +
@@ -216,7 +216,7 @@ namespace RetroSync
         void RunEmu(IBackupModule m)
         {
             if (W.Busy || !m.Available) return;
-            if (Demo.On) { DarkDialog.Info(FindForm(), "Demo", "Demo mode does not copy anything."); return; }
+            if (Demo.Sample) { DarkDialog.Info(FindForm(), Demo.NoticeTitle, Demo.NoticeText("Demo mode does not copy anything.")); return; }
             if (DarkDialog.Ask(FindForm(), Lang.T("Backup") + " " + Lang.T(m.Title), Lang.F("Copy {0} into a new dated folder:", Lang.T(m.Note)) + "\n" + FolderBackup.ModuleRoot(S, m) +
                 "\n\n" + Lang.F("Nothing is written to the PS5. Keeping the last {0} versions. Continue?", S.Ui.EmulatorBackupKeep), "Continue", "Cancel", m.Icon) != DialogResult.OK) return;
             W.SetBusy(true);

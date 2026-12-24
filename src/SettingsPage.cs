@@ -21,7 +21,11 @@ namespace RetroSync
         readonly Panel footer;
         readonly DarkButton save, revert;
         readonly Label dirtyLbl;
-        CardPanel wakeCard;
+        CardPanel wakeCard, debugCard;
+        DarkButton debugToggle;
+        Panel debugBody;
+        Toggle simUpdate, simPs5;
+        bool debugOpen;
 
         DarkTextField host, port, user, pass, timeout, backup, keep, emuKeep;
         Toggle autoStart, toTray, checkUpd;
@@ -214,7 +218,58 @@ namespace RetroSync
             var folder = Ui.Add(c, new DarkButton(Lang.T("Open program folder", "Apri cartella del programma"), BtnKind.Normal, Ico.Folder, true), 28 + open.Width, y + 28);
             folder.Click += (s, e) => { try { Process.Start("explorer.exe", "\"" + SettingsStore.ExeDir + "\""); } catch { } };
             c.Height = y + 72;
+
+            BuildDebug();
         }
+
+        // ------------------------------------------------------------------ debug options (collapsed by default, never saved)
+        const int DebugHeaderH = 44, DebugBodyH = 96;
+
+        void BuildDebug()
+        {
+            debugCard = new CardPanel("") { Width = 900, Height = DebugHeaderH };
+            cards.Add(debugCard); body.Controls.Add(debugCard);
+            debugToggle = new DarkButton(Lang.T("Show debug options"), BtnKind.Ghost, null, true) { BackColor = Theme.Card };
+            debugToggle.Location = new Point(10, 6);
+            debugToggle.Click += (s, e) => SetDebugOpen(!debugOpen);
+            debugCard.Controls.Add(debugToggle);
+            var hb = new HelpBadge(Lang.T("Debug options"), Lang.T("Tools for testing the interface without waiting for a real event. They are not saved: everything returns to normal when RetroSync is restarted.")) { BackColor = Theme.Card };
+            hb.Location = new Point(debugToggle.Right + 8, 13);
+            debugCard.Controls.Add(hb);
+
+            debugBody = new Panel { BackColor = Theme.Card, Visible = false };
+            debugCard.Controls.Add(debugBody);
+            simUpdate = new Toggle(Lang.T("Simulate available update"), Demo.UpdatePreview) { BackColor = Theme.Card };
+            simUpdate.Location = new Point(FieldX - 10, 6);
+            simUpdate.CheckedChanged += (s, e) => W.SetSimulatedUpdate(simUpdate.Checked);
+            debugBody.Controls.Add(simUpdate);
+            var h1 = new HelpBadge(Lang.T("Simulate available update"), Lang.T("Shows the update badge in the top bar for a simulated release (3.1.0). Click the badge to preview the update dialog: the download and installation are simulated and no file is downloaded, changed or installed. Turn it off to hide the badge.")) { BackColor = Theme.Card };
+            h1.Location = new Point(simUpdate.Right + 6, 5);
+            debugBody.Controls.Add(h1);
+            simPs5 = new Toggle(Lang.T("Simulate PS5 online (green LED)"), Demo.SimulatePs5) { BackColor = Theme.Card };
+            simPs5.Location = new Point(FieldX - 10, 44);
+            simPs5.CheckedChanged += (s, e) => W.SetSimulatedPs5(simPs5.Checked);
+            debugBody.Controls.Add(simPs5);
+            var h2 = new HelpBadge(Lang.T("Simulate PS5 online (green LED)"), Lang.T("Lets you try the program while the PS5 is off: the top bar, sidebar and Dashboard report the PS5 as online and the sections show sample data instead of connection errors. Nothing is read from or written to the PS5 or your files; sync, backup, wake and rest mode only show a notice. Turn it off to restore the real PS5 detection immediately.")) { BackColor = Theme.Card };
+            h2.Location = new Point(simPs5.Right + 6, 43);
+            debugBody.Controls.Add(h2);
+        }
+
+        void SetDebugOpen(bool open)
+        {
+            debugOpen = open;
+            debugToggle.Text = Lang.T(open ? "Hide debug options" : "Show debug options");
+            debugToggle.Width = debugToggle.PreferredWidth;
+            foreach (Control c in debugCard.Controls) { var hb = c as HelpBadge; if (hb != null) hb.Left = debugToggle.Right + 8; }
+            debugCard.Height = open ? DebugHeaderH + DebugBodyH : DebugHeaderH;
+            debugBody.Visible = open;
+            if (simUpdate != null) simUpdate.SetSilently(Demo.UpdatePreview);
+            if (simPs5 != null) simPs5.SetSilently(Demo.SimulatePs5);
+            DoLayout();
+            if (open) body.ScrollControlIntoView(debugCard);
+        }
+
+        public void ExpandDebug() { SetDebugOpen(true); }
 
         protected override void DoLayout()
         {
@@ -233,6 +288,7 @@ namespace RetroSync
                 c.SetBounds(0, y, cw, c.Height);
                 y += c.Height + 14;
             }
+            if (debugBody != null) debugBody.SetBounds(0, DebugHeaderH, debugCard.Width, DebugBodyH);
         }
 
         public void ScrollToCard(string prefix)
@@ -393,7 +449,7 @@ namespace RetroSync
             if (W.Busy) return;
             string h = host.Text.Trim();
             if (h.Length == 0) { Fail(Lang.T("Enter the PS5 IP first (Connection section).")); return; }
-            if (Demo.On) { DarkDialog.Info(FindForm(), "Demo", "Demo mode does not send anything."); return; }
+            if (Demo.Sample) { DarkDialog.Info(FindForm(), Demo.NoticeTitle, Demo.NoticeText("Demo mode does not send anything.")); return; }
             W.SetBusy(true);
             pairBtn.Enabled = false;
             wakeResult.ForeColor = Theme.Muted; wakeResult.Text = "Pairing with " + h + "…";

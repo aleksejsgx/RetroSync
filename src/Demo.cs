@@ -9,6 +9,15 @@ namespace RetroSync
     static class Demo
     {
         public static bool On;
+        public static bool SimulatePs5;   // Settings › debug options › "Simulate PS5 online": UI behaves as if the PS5 were online, sample data, nothing touches the PS5 or files
+
+        // Sample/offline-safe behaviour: --demo screenshots, or the debug "Simulate PS5 online" toggle.
+        public static bool Sample { get { return On || SimulatePs5; } }
+        // Title used by the "nothing is written" notices.
+        public static string NoticeTitle { get { return On ? "Demo" : Lang.T("Simulation"); } }
+        public static string NoticeText(string demoText) { return On ? demoText : Lang.T("Simulation mode (debug option): nothing is read from or written to the PS5 or your files."); }
+        public static bool UpdatePreview;
+        public static bool OpenUpdateDialog;   // --demo-update-dialog: also opens the simulated UpdateDialog (screenshots)   // --demo-update: simulated newer release (3.1.0) for previewing the update badge and dialog
 
         public static void PrepareSettings(AppSettings s)
         {
@@ -67,6 +76,26 @@ namespace RetroSync
                 plan.Units.Add(U("x360|5454082B|RDR2SAVE0", "5454082B \u00B7 RDR2SAVE0.SAV", "5454082B", "RDR2SAVE0", null, Dir.ToPs5, Reasons.OnlyPc, 700, null, 74951));
                 plan.Units.Add(U("x360|4D5307F1|SLOT0001", "4D5307F1 \u00B7 Adventure 1", "4D5307F1", "SLOT0001", "Adventure 1", Dir.None, Reasons.Identical, 300, 300, 167900, identical: true));
             }
+            return plan;
+        }
+
+        // Sample plan for the Dolphin page (debug "Simulate PS5 online").
+        public static DolphinPlan DolphinPlan()
+        {
+            var plan = new DolphinPlan { DryRun = true };
+            Action<string, string, Dir, string, double?, double?, long, bool, bool> add = (key, display, dir, reason, pcH, psH, size, conflict, identical) =>
+            {
+                var it = new DolphinItem { Key = key, Display = display, Kind = "gc", Direction = dir, Reason = reason, Conflict = conflict, Identical = identical,
+                    PcExists = pcH.HasValue, Ps5Exists = psH.HasValue,
+                    PcMtime = pcH.HasValue ? Ago(pcH.Value) : (DateTime?)null, Ps5Mtime = psH.HasValue ? Ago(psH.Value) : (DateTime?)null,
+                    PcSize = pcH.HasValue ? size : 0, Ps5Size = psH.HasValue ? size : 0 };
+                it.Selected = dir != Dir.None && !conflict;
+                plan.Items.Add(it);
+            };
+            add("gc|GZLE01", "GZLE01 \u00B7 The Legend of Zelda: The Wind Waker", Dir.ToPs5, Reasons.ChangedPc, 4, 50, 131072, false, false);
+            add("gc|GM4E01", "GM4E01 \u00B7 Metroid Prime", Dir.ToPc, Reasons.ChangedPs5, 60, 6, 65536, false, false);
+            add("gc|GALE01", "GALE01 \u00B7 Super Smash Bros. Melee", Dir.ToPs5, Reasons.OnlyPc, 20, null, 98304, false, false);
+            add("gc|GXXE01", "GXXE01 \u00B7 Mario Kart: Double Dash!!", Dir.None, Reasons.Identical, 120, 120, 147456, false, true);
             return plan;
         }
 

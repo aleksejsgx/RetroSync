@@ -107,11 +107,17 @@ namespace RetroSync
         public void Open(bool fresh)
         {
             if (form != null && !fresh && formDry == W.DryRun) return;
-            if (form != null && form.IsBusy && !Demo.On) return;
+            if (form != null && form.IsBusy && !Demo.Sample) return;
             bool pcOk = Demo.On || (!string.IsNullOrEmpty(S.Ps2.LocalDir) && Directory.Exists(S.Ps2.LocalDir));
-            bool shouldAuto = !Demo.On && pcOk && (fresh || W.CanAutoAnalyze);
+            bool sim = Demo.SimulatePs5 && !Demo.On;
+            bool shouldAuto = !Demo.On && pcOk && (fresh || W.CanAutoAnalyze) && !sim;
             Create(shouldAuto);
-            if (!Demo.On)
+            if (sim)
+            {
+                if (!pcOk) form.ShowNotice(Lang.T("Paths required"), Lang.T("Set the PS2 memory card folder on the PC above and press Save."), Theme.Warn);
+                else Demo.FillPs2(form);
+            }
+            else if (!Demo.On)
             {
                 if (!pcOk) form.ShowNotice(Lang.T("Paths required"), Lang.T("Set the PS2 memory card folder on the PC above and press Save."), Theme.Warn);
                 else if (!shouldAuto) form.ShowNotice(Lang.T("PS5 not online"), Lang.T("Start FTP on the PS5 or press Recheck when ready."), Theme.Muted);
