@@ -313,6 +313,19 @@ namespace RetroSync
                 }
         }
 
+        // Shorten text with a trailing ellipsis when it does not fit (Mono does not always draw EndEllipsis).
+        public static string Elide(string text, Font f, int w)
+        {
+            if (string.IsNullOrEmpty(text) || w <= 0 || Theme.Measure(text, f).Width <= w) return text;
+            int lo = 0, hi = text.Length;
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (Theme.Measure(text.Substring(0, mid).TrimEnd() + "\u2026", f).Width <= w) lo = mid; else hi = mid - 1;
+            }
+            return text.Substring(0, lo).TrimEnd() + "\u2026";
+        }
+
         void PaintIssues(Graphics g)
         {
             Icons.Draw(g, Ico.Warning, new RectangleF(16, 15, 17, 17), Theme.Warn, 1.7f);
@@ -343,7 +356,8 @@ namespace RetroSync
             {
                 string tag = r.Key == Theme.BadgeKind.Conflict ? Lang.T("Warning") : r.Key == Theme.BadgeKind.Down ? "PS5" : r.Key == Theme.BadgeKind.Up ? Lang.T("Update") : r.Key == Theme.BadgeKind.Merge ? "Merge" : r.Key == Theme.BadgeKind.Bad ? "Offline" : "Info";
                 int bw = Theme.Badge(g, tag, r.Key, 16, y + 11);
-                Theme.Text1(g, r.Value, Theme.F125, Theme.TextSoft, new Rectangle(16 + bw + 8, y, issues.Width - 40 - bw, 22));
+                int tx = 16 + bw + 8, tw = issues.Width - tx - 16;
+                Theme.Text1(g, Elide(r.Value, Theme.F125, tw), Theme.F125, Theme.TextSoft, new Rectangle(tx, y, tw, 22));
                 y += 28;
             }
         }

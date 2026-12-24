@@ -108,7 +108,7 @@ namespace RetroSync
         {
             var plan = new DolphinPlan { DryRun = dry };
             if (string.IsNullOrEmpty(D.PcUserDir) || !Directory.Exists(D.PcUserDir))
-                throw new InvalidOperationException("Dolphin User folder on the PC not found: \"" + D.PcUserDir + "\" (Settings \u203A Dolphin).");
+                throw new InvalidOperationException("Dolphin User folder on the PC not found: \"" + D.PcUserDir + "\" (Paths panel of the Dolphin section).");
             log("Connecting to the PS5 (" + S.FtpHost + ":" + S.FtpPort + ")\u2026");
             var top = Ftp.ListDir(PsRoot);
             if (top == null) throw new InvalidOperationException("Porpoise User folder not found on the PS5: " + PsRoot);

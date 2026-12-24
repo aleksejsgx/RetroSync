@@ -51,7 +51,7 @@ namespace RetroSync
         public Page CreatePage(MainWindow w)
         {
             return new SlotPage(w, "eden", "Switch \u00B7 Eden",
-                "Eden (PC) \u21C4 ProsperoEden (PS5) \u00B7 user saves per title \u00B7 profiles mapped in Settings",
+                "Eden (PC) \u21C4 ProsperoEden (PS5) \u00B7 user saves per title \u00B7 profiles set in the Paths panel",
                 "Press Analyze to compare the Switch saves of Eden and ProsperoEden. Nothing is written until you press Apply.",
                 "Close Eden on the PC and ProsperoEden on the PS5 first.",
                 s => new EdenProvider(s.Eden), s => s.Eden == null ? null : s.Eden.PcSaveRoot);

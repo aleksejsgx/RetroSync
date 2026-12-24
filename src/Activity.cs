@@ -177,7 +177,7 @@ namespace RetroSync
         public string Title { get { return "PS2 \u00B7 emulator settings and saves"; } }
         public Ico Icon { get { return Ico.Card; } }
         public bool Available { get { return true; } }
-        public string Note { get { return "PCSX2 (PC) and PS5SX2 (PS5) data folders \u2014 set them in Settings \u203A PS2"; } }
+        public string Note { get { return "PCSX2 (PC) and PS5SX2 (PS5) data folders \u2014 set them in the Paths panel of the PS2 section"; } }
         public List<BackupSource> Sources(AppSettings s)
         {
             var l = new List<BackupSource>();
