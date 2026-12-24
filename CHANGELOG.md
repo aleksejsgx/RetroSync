@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.0.0 — 2026-12
+
+### New
+- **Auto-updater from GitHub Releases**: when a newer release is found, an update badge appears in the top bar and a dialog shows the version, the release notes and *Download and install* / *Later* / *Skip this version*. The download is checked against `SHA256SUMS.txt` before installing; settings and history are kept.
+- **Paths panel in every section**: each platform page (RetroArch, PS2, Dolphin, Switch · Eden, Xbox 360, Backup) has a collapsible *Paths* panel at the top, so folders are set where you work instead of in a separate Settings page.
+- **Help badges (?)**: small question-mark badges next to options (for example dry-run / preview) show a tooltip on hover and a short explanation on click.
+- **Debug options** (collapsed at the bottom of Settings): *Simulate available update* previews the update badge and dialog with a simulated release, and *Simulate PS5 online (green LED)* lets you try the interface while the PS5 is off, using sample data; nothing is downloaded, written or sent. Command-line flag `--demo-update` for the same update preview.
+
+### Changed
+- Layout reworked so labels and buttons wrap instead of overlapping, including in Italian, French and Spanish.
+- Every platform section now runs the same automatic read-only analysis when opened and the PS5 is online (previously only PS2 did).
+- Window buttons: **–** minimizes to the taskbar; **X** closes to the notification area when that option is enabled.
+- Dashboard redesigned: compact PC, PS5 and last-sync cards, a grid of all configured platforms, fewer quick actions, and free space shown in GB/TB.
+- Global Settings now only hold connection, backup, remote power-on and application options.
+
+### Fixed
+- Long lines in the Dashboard *Needs attention* list end with an ellipsis instead of being cut mid-word.
+- Hints that still pointed to Settings for platform folders now point to the *Paths* panel of the section.
+- Dark drawing of the Recomp game list and the Dolphin list header under Mono on Linux.
+
 ## 2.6.1 — 2026-12
 
 ### New
